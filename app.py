@@ -529,13 +529,21 @@ def show_model_training():
     with col1:
         st.markdown("**Select features for model training:**")
         
-        # Multi-select for features
-        selected_features = st.multiselect(
+        # Create readable options for multiselect
+        feature_options = {get_readable_name(feat): feat for feat in available_features}
+        readable_options = list(feature_options.keys())
+        default_readable = [get_readable_name(feat) for feat in default_features]
+        
+        # Multi-select for features with readable names
+        selected_readable = st.multiselect(
             "Choose features:",
-            options=available_features,
-            default=default_features,
+            options=readable_options,
+            default=default_readable,
             help="Select which features to use for training the model. More features may improve accuracy but increase training time."
         )
+        
+        # Convert back to technical names
+        selected_features = [feature_options[readable] for readable in selected_readable]
         
         if not selected_features:
             st.warning("⚠️ Please select at least one feature for training.")
