@@ -308,12 +308,63 @@ def show_data_pipeline():
     Watch how raw data from **{dataset_info['name']}** transforms into clean, ML-ready format.
     """)
     
-    # Load raw data
+    # Initialize session state for data pipeline
+    if 'pipeline_data' not in st.session_state:
+        st.session_state['pipeline_data'] = None
+    if 'pipeline_processed' not in st.session_state:
+        st.session_state['pipeline_processed'] = False
+    
+    # Load raw data button
     if st.button("▶️ Run Data Pipeline", type="primary"):
         with st.spinner(f"Downloading {dataset_info['name']} data from NASA..."):
             df_raw = fetch_dataset(selected_dataset, verbose=False)
         
         st.success(f"✅ Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
+        
+        # Run preprocessing
+        from src.data.preprocess import clean_data, encode_target, split_data
+        
+        with st.spinner("Cleaning data..."):
+            target_col = dataset_info['disposition_col']
+            positive_class = dataset_info['positive_class']
+            negative_class = dataset_info['negative_class']
+            
+            df_clean = clean_data(df_raw, target_col=target_col, 
+                                 positive_class=positive_class,
+                                 negative_class=negative_class, 
+                                 verbose=False)
+            df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
+            train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        
+        # Store processed data in session state
+        st.session_state['pipeline_data'] = {
+            'df_raw': df_raw,
+            'df_clean': df_clean,
+            'df_encoded': df_encoded,
+            'train_df': train_df,
+            'val_df': val_df,
+            'test_df': test_df,
+            'target_col': target_col,
+            'positive_class': positive_class,
+            'negative_class': negative_class,
+            'dataset_info': dataset_info
+        }
+        st.session_state['pipeline_processed'] = True
+        st.success("✅ Data preprocessing complete! Ready for analysis.")
+    
+    # Show results if data is processed
+    if st.session_state['pipeline_processed'] and st.session_state['pipeline_data']:
+        data = st.session_state['pipeline_data']
+        df_raw = data['df_raw']
+        df_clean = data['df_clean']
+        df_encoded = data['df_encoded']
+        train_df = data['train_df']
+        val_df = data['val_df']
+        test_df = data['test_df']
+        target_col = data['target_col']
+        positive_class = data['positive_class']
+        negative_class = data['negative_class']
+        dataset_info = data['dataset_info']
         
         # Show raw data stats
         st.subheader("1️⃣ Raw Data from NASA")
@@ -367,20 +418,9 @@ def show_data_pipeline():
         )
         st.plotly_chart(fig, use_container_width=True)
         
-        # Run preprocessing
+        # Show preprocessing results
         st.subheader("2️⃣ Preprocessing Steps")
         
-        from src.data.preprocess import clean_data, encode_target, split_data
-        
-        with st.spinner("Cleaning data..."):
-            df_clean = clean_data(df_raw, target_col=target_col, 
-                                 positive_class=positive_class,
-                                 negative_class=negative_class, 
-                                 verbose=False)
-            df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
-            train_df, val_df, test_df = split_data(df_encoded, verbose=False)
-        
-        # Show results
         col1, col2 = st.columns(2)
         
         with col1:
@@ -403,23 +443,16 @@ def show_data_pipeline():
         st.subheader("3️⃣ Feature Preview")
         
         # Dataset-specific key features
-        if selected_dataset == 'kepler':
-            key_features = ['koi_period', 'koi_depth', 'koi_duration', 'koi_steff', 'koi_prad']
-        elif selected_dataset == 'tess':
-            key_features = ['pl_orbper', 'pl_trandep', 'pl_trandurh', 'st_teff', 'pl_rade']
-        else:  # k2
-            key_features = ['pl_orbper', 'pl_trandep', 'pl_trandur', 'st_teff', 'pl_rade']
-        
+        key_features = get_default_features_for_dataset(selected_dataset)
         available = [f for f in key_features if f in df_clean.columns]
         
         if available and target_col in df_clean.columns:
             st.dataframe(df_clean[available + [target_col]].head(10))
         
-        # Additional visualizations
+        # Feature Analysis Section
         st.subheader("4️⃣ Feature Analysis")
         
         # Get key features for the selected dataset (same as model training)
-        key_features = get_default_features_for_dataset(selected_dataset)
         available_features = [f for f in key_features if f in df_clean.columns]
         
         if not available_features:
@@ -587,7 +620,6 @@ def show_data_pipeline():
         
         # Save to session state
         st.session_state['data_processed'] = True
-        st.success("✅ Data preprocessing complete! Ready for model training.")
 
 
 def show_model_training():
