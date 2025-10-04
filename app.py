@@ -418,16 +418,17 @@ def show_data_pipeline():
         # Additional visualizations
         st.subheader("4️⃣ Feature Analysis")
         
-        # Get all available numeric features for selection
-        numeric_features = df_clean.select_dtypes(include=[np.number]).columns.tolist()
-        numeric_features = [f for f in numeric_features if f != target_col and f != 'target']
+        # Get key features for the selected dataset (same as model training)
+        key_features = get_default_features_for_dataset(selected_dataset)
+        available_features = [f for f in key_features if f in df_clean.columns]
         
-        if not numeric_features:
-            st.warning("⚠️ No numeric features available for analysis.")
+        if not available_features:
+            st.warning("⚠️ No key features available for analysis.")
             return
         
         # Feature selection interface
-        st.markdown("**🎛️ Select Features for Analysis:**")
+        st.markdown("**🎛️ Select Key Features for Analysis:**")
+        st.info(f"📊 Showing the **{len(available_features)} most important features** for {dataset_info['name']} classification (same as model training).")
         
         col1, col2, col3 = st.columns(3)
         
@@ -435,44 +436,44 @@ def show_data_pipeline():
             st.markdown("**Box Plot Features:**")
             box_feature1 = st.selectbox(
                 "First feature for box plot:",
-                options=numeric_features,
+                options=available_features,
                 index=0,
                 format_func=get_readable_name,
-                help="Choose which feature to analyze in the first box plot"
+                help="Choose which key feature to analyze in the first box plot"
             )
             box_feature2 = st.selectbox(
                 "Second feature for box plot:",
-                options=[f for f in numeric_features if f != box_feature1],
+                options=[f for f in available_features if f != box_feature1],
                 index=0,
                 format_func=get_readable_name,
-                help="Choose which feature to analyze in the second box plot"
+                help="Choose which key feature to analyze in the second box plot"
             )
         
         with col2:
             st.markdown("**Scatter Plot Features:**")
             scatter_x = st.selectbox(
                 "X-axis feature:",
-                options=numeric_features,
+                options=available_features,
                 index=0,
                 format_func=get_readable_name,
-                help="Choose the feature for the X-axis of the scatter plot"
+                help="Choose the key feature for the X-axis of the scatter plot"
             )
             scatter_y = st.selectbox(
                 "Y-axis feature:",
-                options=[f for f in numeric_features if f != scatter_x],
-                index=1 if len(numeric_features) > 1 else 0,
+                options=[f for f in available_features if f != scatter_x],
+                index=1 if len(available_features) > 1 else 0,
                 format_func=get_readable_name,
-                help="Choose the feature for the Y-axis of the scatter plot"
+                help="Choose the key feature for the Y-axis of the scatter plot"
             )
         
         with col3:
             st.markdown("**Scatter Plot Options:**")
             scatter_size = st.selectbox(
                 "Size feature (optional):",
-                options=["None"] + [f for f in numeric_features if f not in [scatter_x, scatter_y]],
+                options=["None"] + [f for f in available_features if f not in [scatter_x, scatter_y]],
                 index=0,
                 format_func=lambda x: "None" if x == "None" else get_readable_name(x),
-                help="Choose a feature to control the size of points in the scatter plot"
+                help="Choose a key feature to control the size of points in the scatter plot"
             )
             
             sample_size = st.slider(
