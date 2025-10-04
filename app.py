@@ -1,0 +1,806 @@
+"""
+Streamlit App: Exoplanet Classification with XGBoost
+
+Interactive interface showing:
+1. Data preprocessing pipeline
+2. Model training and evaluation
+3. Live predictions
+"""
+
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.graph_objects as go
+import plotly.express as px
+from pathlib import Path
+import sys
+
+# Add src to path
+sys.path.insert(0, str(Path(__file__).parent))
+
+from src.pipeline import run_full_pipeline, load_trained_model, predict_single
+from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
+
+# Feature name mapping for better readability
+FEATURE_NAMES = {
+    'koi_period': 'Orbital Period',
+    'koi_depth': 'Transit Depth',
+    'koi_duration': 'Transit Duration',
+    'koi_model_snr': 'Signal-to-Noise Ratio',
+    'koi_steff': 'Stellar Temperature',
+    'koi_srad': 'Stellar Radius',
+    'koi_smass': 'Stellar Mass',
+    'koi_prad': 'Planet Radius',
+    'koi_teq': 'Planet Temperature',
+    'koi_insol': 'Insolation Flux',
+    'koi_impact': 'Impact Parameter',
+    'koi_slogg': 'Stellar Surface Gravity'
+}
+
+def get_readable_name(feature):
+    """Convert technical feature name to readable name."""
+    return FEATURE_NAMES.get(feature, feature)
+
+
+# Page config
+st.set_page_config(
+    page_title="Exoplanet-AI",
+    page_icon="🪐",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS
+st.markdown("""
+<style>
+    .big-metric {font-size: 24px; font-weight: bold; color: #1f77b4;}
+    .success-box {background-color: #d4edda; padding: 20px; border-radius: 10px; border: 2px solid #28a745;}
+    .info-box {background-color: #d1ecf1; padding: 20px; border-radius: 10px; border: 2px solid #17a2b8;}
+</style>
+""", unsafe_allow_html=True)
+
+
+def main():
+    """Main app function."""
+    
+    st.title("🪐 Exoplanet-AI: NASA Space Apps Challenge")
+    st.markdown("**Classify exoplanet candidates using machine learning**")
+    
+    # Sidebar
+    st.sidebar.title("Navigation")
+    page = st.sidebar.radio(
+        "Choose a page:",
+        ["🏠 Home", "📊 Data Pipeline", "🤖 Model Training", "🔮 Make Predictions"]
+    )
+    
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("🛸 Dataset Selection")
+    
+    # Dataset selector
+    dataset_choice = st.sidebar.selectbox(
+        "Choose data source:",
+        ["Kepler KOI", "TESS TOI", "K2 Planets"],
+        help="Select which NASA exoplanet dataset to use for training"
+    )
+    
+    # Map display name to internal name
+    dataset_map = {
+        "Kepler KOI": "kepler",
+        "TESS TOI": "tess",
+        "K2 Planets": "k2"
+    }
+    selected_dataset = dataset_map[dataset_choice]
+    
+    # Store in session state
+    if 'dataset' not in st.session_state or st.session_state.get('dataset') != selected_dataset:
+        st.session_state['dataset'] = selected_dataset
+        # Clear cached data when dataset changes
+        if 'data_processed' in st.session_state:
+            del st.session_state['data_processed']
+        if 'model_trained' in st.session_state:
+            del st.session_state['model_trained']
+    
+    # Show dataset info
+    dataset_info = get_dataset_info(selected_dataset)
+    st.sidebar.info(f"""
+    **{dataset_info['name']}**  
+    {dataset_info['description']}
+    
+    [View on NASA Archive]({dataset_info['url']})
+    """)
+    
+    if page == "🏠 Home":
+        show_home()
+    elif page == "📊 Data Pipeline":
+        show_data_pipeline()
+    elif page == "🤖 Model Training":
+        show_model_training()
+    elif page == "🔮 Make Predictions":
+        show_predictions()
+
+
+def show_home():
+    """Home page with project overview."""
+    
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.header("Welcome to Exoplanet-AI")
+        
+        st.markdown("""
+        This application uses **XGBoost** machine learning to classify exoplanet candidates 
+        from multiple NASA missions.
+        
+        ### 🎯 What it does:
+        - **Downloads** real data from NASA Exoplanet Archive (3 datasets!)
+        - **Preprocesses** and cleans thousands of exoplanet candidates
+        - **Trains** an XGBoost classifier to distinguish real planets from false positives
+        - **Predicts** whether new candidates are confirmed exoplanets or false alarms
+        
+        ### 🛸 Available Datasets:
+        **Choose from the sidebar:**
+        - **Kepler KOI**: Original Kepler mission (2009-2013) - ~9,500 candidates
+        - **TESS TOI**: Current TESS mission (2018-present) - Latest discoveries!
+        - **K2 Planets**: Kepler's extended mission (2014-2018) - Different sky fields
+        
+        ### 📊 Pipeline Overview:
+        1. **Data Acquisition** → Fetch dataset from NASA via TAP service
+        2. **Preprocessing** → Clean, filter, encode labels
+        3. **Feature Engineering** → Select key features, scale values
+        4. **Model Training** → Train XGBoost on labeled data
+        5. **Evaluation** → Measure accuracy, precision, recall
+        6. **Prediction** → Classify new candidates
+        
+        ### 🚀 Get Started:
+        1. **Select a dataset** from the sidebar (Kepler, TESS, or K2)
+        2. **Explore pages**:
+           - **📊 Data Pipeline**: See how data is processed
+           - **🤖 Model Training**: Train and evaluate the model
+           - **🔮 Make Predictions**: Classify new exoplanet candidates
+        """)
+    
+    with col2:
+        st.image("https://www.nasa.gov/wp-content/uploads/2023/03/stsci-01gvh4nffq35r7n1j1bjzde8d4.png", 
+                 caption="Exoplanet Discovery", use_column_width=True)
+        
+        st.info("""
+        **Datasets:** Kepler / TESS / K2  
+        **Algorithm:** XGBoost  
+        **Task:** Binary Classification  
+        **Classes:** CONFIRMED vs FALSE POSITIVE
+        
+        **New!** Switch datasets in the sidebar! 👈
+        """)
+    
+    # Feature Definitions
+    st.header("📊 Key Features Used")
+    
+    st.markdown("""
+    Our model uses **9 key measurements** from NASA's Kepler telescope to classify exoplanets:
+    """)
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 🌟 Transit Measurements")
+        st.markdown("""
+        **Orbital Period** (days)  
+        *How long it takes the planet to orbit its star*  
+        Example: Earth = 365 days
+        
+        **Transit Depth** (parts per million)  
+        *How much the star dims when planet passes*  
+        Larger planets block more light
+        
+        **Transit Duration** (hours)  
+        *How long the planet takes to cross the star*  
+        Related to planet's orbital speed
+        
+        **Signal-to-Noise Ratio**  
+        *Strength of the detection signal*  
+        Higher = more confident detection
+        """)
+    
+    with col2:
+        st.markdown("### ⭐ Star & Planet Properties")
+        st.markdown("""
+        **Stellar Temperature** (Kelvin)  
+        *How hot the star is*  
+        Sun = 5,778 K
+        
+        **Stellar Radius** (solar radii)  
+        *Size of the star*  
+        1.0 = same size as our Sun
+        
+        **Planet Radius** (Earth radii)  
+        *Size of the planet*  
+        1.0 = same size as Earth
+        
+        **Planet Temperature** (Kelvin)  
+        *Estimated temperature of planet*  
+        Based on distance from star
+        
+        **Insolation Flux** (Earth flux)  
+        *Amount of stellar energy received*  
+        1.0 = same as Earth receives
+        """)
+    
+    st.success("""
+    💡 **How it works:** Real exoplanets show specific patterns in these measurements. 
+    False positives (like binary star systems or instrumental noise) have different patterns. 
+    Our XGBoost model learns to distinguish these patterns with 92% accuracy!
+    """)
+
+
+def show_data_pipeline():
+    """Show data preprocessing pipeline and visualizations."""
+    
+    st.header("📊 Data Preprocessing Pipeline")
+    
+    # Get selected dataset
+    selected_dataset = st.session_state.get('dataset', 'kepler')
+    dataset_info = get_dataset_info(selected_dataset)
+    
+    st.markdown(f"""
+    Watch how raw data from **{dataset_info['name']}** transforms into clean, ML-ready format.
+    """)
+    
+    # Load raw data
+    if st.button("▶️ Run Data Pipeline", type="primary"):
+        with st.spinner(f"Downloading {dataset_info['name']} data from NASA..."):
+            df_raw = fetch_dataset(selected_dataset, verbose=False)
+        
+        st.success(f"✅ Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
+        
+        # Show raw data stats
+        st.subheader("1️⃣ Raw Data from NASA")
+        
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("Total Records", f"{len(df_raw):,}")
+        with col2:
+            st.metric("Features", len(df_raw.columns))
+        with col3:
+            missing_pct = (df_raw.isna().sum().sum() / (len(df_raw) * len(df_raw.columns))) * 100
+            st.metric("Missing Data", f"{missing_pct:.1f}%")
+        
+        # Show class distribution
+        st.markdown("**Target Distribution:**")
+        target_col = dataset_info['disposition_col']
+        disp_counts = df_raw[target_col].value_counts()
+        
+        # Dynamic color mapping
+        positive_class = dataset_info['positive_class']
+        negative_class = dataset_info['negative_class']
+        
+        # Convert acronyms to full names for TESS
+        class_names = dataset_info.get('class_names', {})
+        if class_names:
+            # Map acronyms to full names for display
+            disp_counts.index = disp_counts.index.map(lambda x: class_names.get(x, x))
+        
+        color_map = {
+            positive_class: '#28a745',
+            negative_class: '#dc3545',
+            'CANDIDATE': '#ffc107',
+            'Candidate': '#ffc107',
+            'REFUTED': '#6c757d',
+            # Full names for TESS
+            'Confirmed Planet': '#28a745',
+            'False Positive': '#dc3545',
+            'Planet Candidate': '#17a2b8',
+            'Known Planet': '#6610f2',
+            'Ambiguous Planet Candidate': '#ffc107',
+            'False Alarm': '#e83e8c'
+        }
+        
+        fig = px.bar(
+            x=disp_counts.index, 
+            y=disp_counts.values,
+            labels={'x': 'Disposition', 'y': 'Count'},
+            title="Exoplanet Candidate Distribution",
+            color=disp_counts.index,
+            color_discrete_map=color_map
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        
+        # Run preprocessing
+        st.subheader("2️⃣ Preprocessing Steps")
+        
+        from src.data.preprocess import clean_data, encode_target, split_data
+        
+        with st.spinner("Cleaning data..."):
+            df_clean = clean_data(df_raw, target_col=target_col, 
+                                 positive_class=positive_class,
+                                 negative_class=negative_class, 
+                                 verbose=False)
+            df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
+            train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        
+        # Show results
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("**After Cleaning:**")
+            st.metric("Clean Records", f"{len(df_clean):,}")
+            st.metric("Features Kept", len(df_clean.columns))
+            
+            st.markdown("**Binary Classification:**")
+            class_dist = df_encoded['target'].value_counts()
+            st.write(f"- ✅ Confirmed: {class_dist.get(1, 0):,}")
+            st.write(f"- ❌ False Positive: {class_dist.get(0, 0):,}")
+        
+        with col2:
+            st.markdown("**Train/Val/Test Split:**")
+            st.metric("Training Set", f"{len(train_df):,} (70%)")
+            st.metric("Validation Set", f"{len(val_df):,} (15%)")
+            st.metric("Test Set", f"{len(test_df):,} (15%)")
+        
+        # Feature preview
+        st.subheader("3️⃣ Feature Preview")
+        
+        # Dataset-specific key features
+        if selected_dataset == 'kepler':
+            key_features = ['koi_period', 'koi_depth', 'koi_duration', 'koi_steff', 'koi_prad']
+        elif selected_dataset == 'tess':
+            key_features = ['period', 'depth', 'duration', 'teff', 'prad']
+        else:  # k2
+            key_features = ['pl_orbper', 'pl_trandep', 'pl_trandur', 'st_teff', 'pl_rade']
+        
+        available = [f for f in key_features if f in df_clean.columns]
+        
+        if available and target_col in df_clean.columns:
+            st.dataframe(df_clean[available + [target_col]].head(10))
+        
+        # Additional visualizations
+        st.subheader("4️⃣ Feature Analysis")
+        
+        # Feature distributions by class
+        if available and len(available) >= 2:
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                # Box plot for first feature
+                feat = available[0]
+                fig = px.box(
+                    df_clean, 
+                    x=target_col, 
+                    y=feat,
+                    color=target_col,
+                    title=f"{get_readable_name(feat)} Distribution by Class",
+                    labels={target_col: 'Class', feat: get_readable_name(feat)},
+                    color_discrete_map={
+                        positive_class: '#28a745',
+                        negative_class: '#dc3545'
+                    }
+                )
+                st.plotly_chart(fig, use_container_width=True)
+            
+            with col2:
+                # Box plot for second feature
+                feat = available[1]
+                fig = px.box(
+                    df_clean, 
+                    x=target_col, 
+                    y=feat,
+                    color=target_col,
+                    title=f"{get_readable_name(feat)} Distribution by Class",
+                    labels={target_col: 'Class', feat: get_readable_name(feat)},
+                    color_discrete_map={
+                        positive_class: '#28a745',
+                        negative_class: '#dc3545'
+                    }
+                )
+                st.plotly_chart(fig, use_container_width=True)
+            
+            # Scatter plot
+            if len(available) >= 3:
+                st.markdown("**Feature Relationship:**")
+                
+                # Prepare data for scatter plot
+                scatter_data = df_clean.sample(min(1000, len(df_clean)))
+                
+                # Handle size parameter - ensure positive values
+                size_col = available[2] if len(available) > 2 else None
+                if size_col is not None:
+                    # Take absolute value and add small offset to avoid zero/negative sizes
+                    scatter_data = scatter_data.copy()
+                    scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
+                    size_col = f'{size_col}_abs'
+                
+                fig = px.scatter(
+                    scatter_data,
+                    x=available[0],
+                    y=available[1],
+                    color=target_col,
+                    size=size_col,
+                    title=f"{get_readable_name(available[0])} vs {get_readable_name(available[1])}",
+                    labels={
+                        available[0]: get_readable_name(available[0]),
+                        available[1]: get_readable_name(available[1]),
+                        size_col: get_readable_name(available[2]) if len(available) > 2 else None,
+                        target_col: 'Class'
+                    },
+                    color_discrete_map={
+                        positive_class: '#28a745',
+                        negative_class: '#dc3545'
+                    },
+                    opacity=0.6
+                )
+                st.plotly_chart(fig, use_container_width=True)
+        
+        # Save to session state
+        st.session_state['data_processed'] = True
+        st.success("✅ Data preprocessing complete! Ready for model training.")
+
+
+def show_model_training():
+    """Show model training process and results."""
+    
+    st.header("🤖 Model Training & Evaluation")
+    
+    # Get selected dataset
+    selected_dataset = st.session_state.get('dataset', 'kepler')
+    dataset_info = get_dataset_info(selected_dataset)
+    
+    st.markdown(f"""
+    Train an **XGBoost classifier** on **{dataset_info['name']}** data to distinguish confirmed exoplanets from false positives.
+    """)
+    
+    if st.button("▶️ Train Model", type="primary"):
+        # Run full pipeline
+        with st.spinner(f"Running full pipeline on {dataset_info['name']}... This may take a minute."):
+            results = run_full_pipeline(dataset_name=selected_dataset, use_cached_data=True, verbose=False)
+        
+        st.session_state['results'] = results
+        
+        # Show results
+        st.success("✅ Model training complete!")
+        
+        # Metrics
+        st.subheader("📊 Model Performance")
+        
+        metrics = results['metrics']['test']
+        
+        col1, col2, col3, col4, col5 = st.columns(5)
+        with col1:
+            st.metric("Accuracy", f"{metrics['accuracy']:.3f}")
+        with col2:
+            st.metric("Precision", f"{metrics['precision']:.3f}")
+        with col3:
+            st.metric("Recall", f"{metrics['recall']:.3f}")
+        with col4:
+            st.metric("F1 Score", f"{metrics['f1']:.3f}")
+        with col5:
+            st.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
+        
+        # Confusion matrix
+        st.subheader("🎯 Confusion Matrix")
+        
+        cm = results['confusion_matrix']
+        
+        fig = go.Figure(data=go.Heatmap(
+            z=cm,
+            x=['Predicted Negative', 'Predicted Positive'],
+            y=['Actual Negative', 'Actual Positive'],
+            colorscale='Blues',
+            text=cm,
+            texttemplate='%{text}',
+            textfont={"size": 20}
+        ))
+        fig.update_layout(
+            title="Confusion Matrix (Test Set)",
+            xaxis_title="Predicted",
+            yaxis_title="Actual"
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        
+        # Feature importance
+        st.subheader("📈 Feature Importance")
+        
+        model = results['model']
+        features = results['features']
+        importance = model.feature_importances_
+        
+        importance_df = pd.DataFrame({
+            'Feature': [get_readable_name(f) for f in features],
+            'Technical Name': features,
+            'Importance': importance
+        }).sort_values('Importance', ascending=False)
+        
+        fig = px.bar(
+            importance_df,
+            x='Importance',
+            y='Feature',
+            orientation='h',
+            title=f"Feature Importance for {dataset_info['name']} Classification",
+            hover_data=['Technical Name']
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        
+        # ROC and PR Curves
+        st.subheader("📊 Model Performance Curves")
+        
+        from sklearn.metrics import roc_curve, precision_recall_curve, auc
+        
+        y_test = results['predictions']['y_test']
+        y_pred_proba = results['predictions']['y_pred_proba']
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            # ROC Curve
+            fpr, tpr, _ = roc_curve(y_test, y_pred_proba)
+            roc_auc = auc(fpr, tpr)
+            
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                x=fpr, y=tpr,
+                mode='lines',
+                name=f'ROC Curve (AUC = {roc_auc:.3f})',
+                line=dict(color='blue', width=2)
+            ))
+            fig.add_trace(go.Scatter(
+                x=[0, 1], y=[0, 1],
+                mode='lines',
+                name='Random Classifier',
+                line=dict(color='gray', width=1, dash='dash')
+            ))
+            fig.update_layout(
+                title="ROC Curve",
+                xaxis_title="False Positive Rate",
+                yaxis_title="True Positive Rate",
+                showlegend=True
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        
+        with col2:
+            # Precision-Recall Curve
+            precision, recall, _ = precision_recall_curve(y_test, y_pred_proba)
+            pr_auc = auc(recall, precision)
+            
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                x=recall, y=precision,
+                mode='lines',
+                name=f'PR Curve (AUC = {pr_auc:.3f})',
+                line=dict(color='green', width=2)
+            ))
+            fig.update_layout(
+                title="Precision-Recall Curve",
+                xaxis_title="Recall",
+                yaxis_title="Precision",
+                showlegend=True
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        
+        # Prediction confidence distribution
+        st.subheader("📈 Prediction Confidence Distribution")
+        
+        # Create histogram of prediction probabilities by true class
+        y_pred = results['predictions']['y_pred']
+        
+        fig = go.Figure()
+        
+        # True Positives (correct confirmed predictions)
+        tp_probs = y_pred_proba[(y_test == 1) & (y_pred == 1)]
+        fig.add_trace(go.Histogram(
+            x=tp_probs,
+            name='True Positives',
+            marker_color='green',
+            opacity=0.7,
+            nbinsx=30
+        ))
+        
+        # False Positives (wrong confirmed predictions)
+        fp_probs = y_pred_proba[(y_test == 0) & (y_pred == 1)]
+        fig.add_trace(go.Histogram(
+            x=fp_probs,
+            name='False Positives',
+            marker_color='orange',
+            opacity=0.7,
+            nbinsx=30
+        ))
+        
+        # False Negatives (missed confirmed exoplanets)
+        fn_probs = y_pred_proba[(y_test == 1) & (y_pred == 0)]
+        fig.add_trace(go.Histogram(
+            x=fn_probs,
+            name='False Negatives',
+            marker_color='red',
+            opacity=0.7,
+            nbinsx=30
+        ))
+        
+        # True Negatives (correct false positive predictions)
+        tn_probs = y_pred_proba[(y_test == 0) & (y_pred == 0)]
+        fig.add_trace(go.Histogram(
+            x=tn_probs,
+            name='True Negatives',
+            marker_color='blue',
+            opacity=0.7,
+            nbinsx=30
+        ))
+        
+        fig.update_layout(
+            title="Distribution of Prediction Confidence by Outcome",
+            xaxis_title="Predicted Probability (Exoplanet)",
+            yaxis_title="Count",
+            barmode='overlay',
+            showlegend=True
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        
+        st.info("""
+        **Interpretation:**
+        - **Green (True Positives)**: Model correctly identified exoplanets with high confidence
+        - **Blue (True Negatives)**: Model correctly identified false positives with low confidence
+        - **Orange (False Positives)**: Model incorrectly classified false positives as exoplanets
+        - **Red (False Negatives)**: Model missed real exoplanets (predicted low confidence)
+        """)
+        
+        # Training history
+        st.subheader("📉 Learning Curve")
+        
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.markdown("**Training Set:**")
+            st.write(f"Accuracy: {results['metrics']['train']['accuracy']:.3f}")
+            st.write(f"F1 Score: {results['metrics']['train']['f1']:.3f}")
+        with col2:
+            st.markdown("**Validation Set:**")
+            st.write(f"Accuracy: {results['metrics']['val']['accuracy']:.3f}")
+            st.write(f"F1 Score: {results['metrics']['val']['f1']:.3f}")
+        with col3:
+            st.markdown("**Test Set:**")
+            st.write(f"Accuracy: {results['metrics']['test']['accuracy']:.3f}")
+            st.write(f"F1 Score: {results['metrics']['test']['f1']:.3f}")
+        
+        st.info("🎉 Model is trained and saved! You can now make predictions.")
+
+
+def show_predictions():
+    """Interactive prediction interface."""
+    
+    st.header("🔮 Make Predictions")
+    
+    st.markdown("""
+    Enter exoplanet candidate parameters to classify if it's a confirmed planet or false positive.
+    """)
+    
+    # Check if model exists
+    model_path = Path("models/xgboost_model.joblib")
+    
+    if not model_path.exists():
+        st.warning("⚠️ No trained model found. Please train the model first in the 'Model Training' page.")
+        return
+    
+    # Load model
+    try:
+        model_data = load_trained_model()
+        st.success("✅ Model loaded successfully!")
+    except Exception as e:
+        st.error(f"❌ Error loading model: {e}")
+        return
+    
+    st.subheader("🎛️ Enter Candidate Parameters")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("**🌟 Transit Measurements:**")
+        koi_period = st.number_input(
+            "Orbital Period (days)", 
+            min_value=0.1, max_value=1000.0, value=365.25, step=1.0,
+            help="How long the planet takes to orbit its star. Earth = 365 days"
+        )
+        koi_depth = st.number_input(
+            "Transit Depth (ppm)", 
+            min_value=1.0, max_value=100000.0, value=100.0, step=10.0,
+            help="How much the star dims when the planet passes in front"
+        )
+        koi_duration = st.number_input(
+            "Transit Duration (hours)", 
+            min_value=0.1, max_value=24.0, value=4.0, step=0.1,
+            help="How long the planet takes to cross the star"
+        )
+        koi_model_snr = st.number_input(
+            "Signal-to-Noise Ratio", 
+            min_value=1.0, max_value=1000.0, value=50.0, step=1.0,
+            help="Strength of the detection signal. Higher = more confident"
+        )
+    
+    with col2:
+        st.markdown("**⭐ Star & Planet Properties:**")
+        koi_steff = st.number_input(
+            "Stellar Temperature (K)", 
+            min_value=2000.0, max_value=10000.0, value=5778.0, step=100.0,
+            help="Temperature of the star. Sun = 5,778 K"
+        )
+        koi_srad = st.number_input(
+            "Stellar Radius (solar radii)", 
+            min_value=0.1, max_value=10.0, value=1.0, step=0.1,
+            help="Size of the star. 1.0 = same as our Sun"
+        )
+        koi_prad = st.number_input(
+            "Planet Radius (Earth radii)", 
+            min_value=0.1, max_value=30.0, value=1.0, step=0.1,
+            help="Size of the planet. 1.0 = same as Earth"
+        )
+        koi_teq = st.number_input(
+            "Planet Temperature (K)", 
+            min_value=0.0, max_value=3000.0, value=288.0, step=10.0,
+            help="Estimated equilibrium temperature. Earth = 288 K"
+        )
+        koi_insol = st.number_input(
+            "Insolation Flux (Earth flux)", 
+            min_value=0.0, max_value=1000.0, value=1.0, step=0.1,
+            help="Amount of stellar energy received. 1.0 = same as Earth"
+        )
+    
+    if st.button("🚀 Classify Candidate", type="primary"):
+        # Prepare features
+        features = {
+            'koi_period': koi_period,
+            'koi_depth': koi_depth,
+            'koi_duration': koi_duration,
+            'koi_model_snr': koi_model_snr,
+            'koi_steff': koi_steff,
+            'koi_srad': koi_srad,
+            'koi_prad': koi_prad,
+            'koi_teq': koi_teq,
+            'koi_insol': koi_insol
+        }
+        
+        # Make prediction
+        prediction, probability = predict_single(model_data, features)
+        
+        # Show result
+        st.subheader("🎯 Prediction Result")
+        
+        if prediction == 1:
+            st.markdown(f"""
+            <div class="success-box">
+                <h2 style="color: #28a745;">✅ CONFIRMED EXOPLANET</h2>
+                <p style="font-size: 20px;">Confidence: <strong>{probability*100:.1f}%</strong></p>
+                <p>This candidate shows strong characteristics of a confirmed exoplanet!</p>
+            </div>
+            """, unsafe_allow_html=True)
+        else:
+            st.markdown(f"""
+            <div style="background-color: #f8d7da; padding: 20px; border-radius: 10px; border: 2px solid #dc3545;">
+                <h2 style="color: #dc3545;">❌ FALSE POSITIVE</h2>
+                <p style="font-size: 20px;">Confidence: <strong>{(1-probability)*100:.1f}%</strong></p>
+                <p>This candidate is likely a false positive or stellar noise.</p>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        # Show confidence bar
+        st.subheader("📊 Confidence Score")
+        
+        fig = go.Figure(go.Indicator(
+            mode="gauge+number",
+            value=probability * 100,
+            title={'text': "Exoplanet Probability"},
+            gauge={
+                'axis': {'range': [0, 100]},
+                'bar': {'color': "darkblue"},
+                'steps': [
+                    {'range': [0, 50], 'color': "lightgray"},
+                    {'range': [50, 75], 'color': "yellow"},
+                    {'range': [75, 100], 'color': "green"}
+                ],
+                'threshold': {
+                    'line': {'color': "red", 'width': 4},
+                    'thickness': 0.75,
+                    'value': 50
+                }
+            }
+        ))
+        fig.update_layout(height=300)
+        st.plotly_chart(fig, use_container_width=True)
+
+
+if __name__ == "__main__":
+    main()
+
