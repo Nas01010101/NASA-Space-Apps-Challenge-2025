@@ -418,20 +418,86 @@ def show_data_pipeline():
         # Additional visualizations
         st.subheader("4️⃣ Feature Analysis")
         
+        # Get all available numeric features for selection
+        numeric_features = df_clean.select_dtypes(include=[np.number]).columns.tolist()
+        numeric_features = [f for f in numeric_features if f != target_col and f != 'target']
+        
+        if not numeric_features:
+            st.warning("⚠️ No numeric features available for analysis.")
+            return
+        
+        # Feature selection interface
+        st.markdown("**🎛️ Select Features for Analysis:**")
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.markdown("**Box Plot Features:**")
+            box_feature1 = st.selectbox(
+                "First feature for box plot:",
+                options=numeric_features,
+                index=0,
+                format_func=get_readable_name,
+                help="Choose which feature to analyze in the first box plot"
+            )
+            box_feature2 = st.selectbox(
+                "Second feature for box plot:",
+                options=[f for f in numeric_features if f != box_feature1],
+                index=0,
+                format_func=get_readable_name,
+                help="Choose which feature to analyze in the second box plot"
+            )
+        
+        with col2:
+            st.markdown("**Scatter Plot Features:**")
+            scatter_x = st.selectbox(
+                "X-axis feature:",
+                options=numeric_features,
+                index=0,
+                format_func=get_readable_name,
+                help="Choose the feature for the X-axis of the scatter plot"
+            )
+            scatter_y = st.selectbox(
+                "Y-axis feature:",
+                options=[f for f in numeric_features if f != scatter_x],
+                index=1 if len(numeric_features) > 1 else 0,
+                format_func=get_readable_name,
+                help="Choose the feature for the Y-axis of the scatter plot"
+            )
+        
+        with col3:
+            st.markdown("**Scatter Plot Options:**")
+            scatter_size = st.selectbox(
+                "Size feature (optional):",
+                options=["None"] + [f for f in numeric_features if f not in [scatter_x, scatter_y]],
+                index=0,
+                format_func=lambda x: "None" if x == "None" else get_readable_name(x),
+                help="Choose a feature to control the size of points in the scatter plot"
+            )
+            
+            sample_size = st.slider(
+                "Sample size for scatter plot:",
+                min_value=100,
+                max_value=min(2000, len(df_clean)),
+                value=min(1000, len(df_clean)),
+                step=100,
+                help="Number of points to show in the scatter plot (for performance)"
+            )
+        
         # Feature distributions by class
-        if available and len(available) >= 2:
+        if box_feature1 and box_feature2:
+            st.markdown("**📊 Feature Distribution Analysis:**")
             col1, col2 = st.columns(2)
             
             with col1:
-                # Box plot for first feature
-                feat = available[0]
+                # Box plot for first selected feature
                 fig = px.box(
                     df_clean, 
                     x=target_col, 
-                    y=feat,
+                    y=box_feature1,
                     color=target_col,
-                    title=f"{get_readable_name(feat)} Distribution by Class",
-                    labels={target_col: 'Class', feat: get_readable_name(feat)},
+                    title=f"{get_readable_name(box_feature1)} Distribution by Class",
+                    labels={target_col: 'Class', box_feature1: get_readable_name(box_feature1)},
                     color_discrete_map={
                         positive_class: '#28a745',
                         negative_class: '#dc3545'
@@ -440,57 +506,83 @@ def show_data_pipeline():
                 st.plotly_chart(fig, use_container_width=True)
             
             with col2:
-                # Box plot for second feature
-                feat = available[1]
+                # Box plot for second selected feature
                 fig = px.box(
                     df_clean, 
                     x=target_col, 
-                    y=feat,
+                    y=box_feature2,
                     color=target_col,
-                    title=f"{get_readable_name(feat)} Distribution by Class",
-                    labels={target_col: 'Class', feat: get_readable_name(feat)},
+                    title=f"{get_readable_name(box_feature2)} Distribution by Class",
+                    labels={target_col: 'Class', box_feature2: get_readable_name(box_feature2)},
                     color_discrete_map={
                         positive_class: '#28a745',
                         negative_class: '#dc3545'
                     }
                 )
                 st.plotly_chart(fig, use_container_width=True)
+        
+        # Scatter plot with user-selected features
+        if scatter_x and scatter_y:
+            st.markdown("**🔗 Feature Relationship Analysis:**")
             
-            # Scatter plot
-            if len(available) >= 3:
-                st.markdown("**Feature Relationship:**")
-                
-                # Prepare data for scatter plot
-                scatter_data = df_clean.sample(min(1000, len(df_clean)))
-                
-                # Handle size parameter - ensure positive values
-                size_col = available[2] if len(available) > 2 else None
-                if size_col is not None:
-                    # Take absolute value and add small offset to avoid zero/negative sizes
-                    scatter_data = scatter_data.copy()
-                    scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
-                    size_col = f'{size_col}_abs'
-                
-                fig = px.scatter(
-                    scatter_data,
-                    x=available[0],
-                    y=available[1],
-                    color=target_col,
-                    size=size_col,
-                    title=f"{get_readable_name(available[0])} vs {get_readable_name(available[1])}",
-                    labels={
-                        available[0]: get_readable_name(available[0]),
-                        available[1]: get_readable_name(available[1]),
-                        size_col: get_readable_name(available[2]) if len(available) > 2 else None,
-                        target_col: 'Class'
-                    },
-                    color_discrete_map={
-                        positive_class: '#28a745',
-                        negative_class: '#dc3545'
-                    },
-                    opacity=0.6
-                )
-                st.plotly_chart(fig, use_container_width=True)
+            # Prepare data for scatter plot
+            scatter_data = df_clean.sample(min(sample_size, len(df_clean)))
+            
+            # Handle size parameter - ensure positive values
+            size_col = None
+            if scatter_size != "None":
+                size_col = scatter_size
+                # Take absolute value and add small offset to avoid zero/negative sizes
+                scatter_data = scatter_data.copy()
+                scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
+                size_col = f'{size_col}_abs'
+            
+            fig = px.scatter(
+                scatter_data,
+                x=scatter_x,
+                y=scatter_y,
+                color=target_col,
+                size=size_col,
+                title=f"{get_readable_name(scatter_x)} vs {get_readable_name(scatter_y)}",
+                labels={
+                    scatter_x: get_readable_name(scatter_x),
+                    scatter_y: get_readable_name(scatter_y),
+                    size_col: get_readable_name(scatter_size) if scatter_size != "None" else None,
+                    target_col: 'Class'
+                },
+                color_discrete_map={
+                    positive_class: '#28a745',
+                    negative_class: '#dc3545'
+                },
+                opacity=0.6
+            )
+            st.plotly_chart(fig, use_container_width=True)
+            
+            # Show feature statistics
+            st.markdown("**📈 Feature Statistics:**")
+            col1, col2, col3 = st.columns(3)
+            
+            with col1:
+                st.markdown(f"**{get_readable_name(scatter_x)}:**")
+                st.write(f"Mean: {df_clean[scatter_x].mean():.2f}")
+                st.write(f"Std: {df_clean[scatter_x].std():.2f}")
+                st.write(f"Range: {df_clean[scatter_x].min():.2f} - {df_clean[scatter_x].max():.2f}")
+            
+            with col2:
+                st.markdown(f"**{get_readable_name(scatter_y)}:**")
+                st.write(f"Mean: {df_clean[scatter_y].mean():.2f}")
+                st.write(f"Std: {df_clean[scatter_y].std():.2f}")
+                st.write(f"Range: {df_clean[scatter_y].min():.2f} - {df_clean[scatter_y].max():.2f}")
+            
+            with col3:
+                if scatter_size != "None":
+                    st.markdown(f"**{get_readable_name(scatter_size)}:**")
+                    st.write(f"Mean: {df_clean[scatter_size].mean():.2f}")
+                    st.write(f"Std: {df_clean[scatter_size].std():.2f}")
+                    st.write(f"Range: {df_clean[scatter_size].min():.2f} - {df_clean[scatter_size].max():.2f}")
+                else:
+                    st.markdown("**No size feature selected**")
+                    st.write("Points are all the same size")
         
         # Save to session state
         st.session_state['data_processed'] = True
