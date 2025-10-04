@@ -810,20 +810,26 @@ def show_predictions():
     
     st.header("🔮 Make Predictions")
     
-    st.markdown("""
+    # Get selected dataset
+    selected_dataset = st.session_state.get('dataset', 'kepler')
+    dataset_info = get_dataset_info(selected_dataset)
+    
+    st.markdown(f"""
     Enter exoplanet candidate parameters to classify if it's a confirmed planet or false positive.
+    
+    **Current Dataset:** {dataset_info['name']}
     """)
     
-    # Check if model exists
-    model_path = Path("models/xgboost_model.joblib")
+    # Check if model exists for the selected dataset
+    model_path = Path(f"models/xgboost_{selected_dataset}_model.joblib")
     
     if not model_path.exists():
-        st.warning("⚠️ No trained model found. Please train the model first in the 'Model Training' page.")
+        st.warning(f"⚠️ No trained model found for {dataset_info['name']}. Please train the model first in the 'Model Training' page.")
         return
     
     # Load model
     try:
-        model_data = load_trained_model()
+        model_data = load_trained_model(str(model_path))
         st.success("✅ Model loaded successfully!")
     except Exception as e:
         st.error(f"❌ Error loading model: {e}")
@@ -831,72 +837,107 @@ def show_predictions():
     
     st.subheader("🎛️ Enter Candidate Parameters")
     
+    # Get the features used by the trained model
+    model_features = model_data.get('features', [])
+    if not model_features:
+        st.error("❌ Model features not found. Please retrain the model.")
+        return
+    
+    # Create dynamic input fields based on model features
     col1, col2 = st.columns(2)
+    
+    user_inputs = {}
     
     with col1:
         st.markdown("**🌟 Transit Measurements:**")
-        koi_period = st.number_input(
-            "Orbital Period (days)", 
-            min_value=0.1, max_value=1000.0, value=365.25, step=1.0,
-            help="How long the planet takes to orbit its star. Earth = 365 days"
-        )
-        koi_depth = st.number_input(
-            "Transit Depth (ppm)", 
-            min_value=1.0, max_value=100000.0, value=100.0, step=10.0,
-            help="How much the star dims when the planet passes in front"
-        )
-        koi_duration = st.number_input(
-            "Transit Duration (hours)", 
-            min_value=0.1, max_value=24.0, value=4.0, step=0.1,
-            help="How long the planet takes to cross the star"
-        )
-        koi_model_snr = st.number_input(
-            "Signal-to-Noise Ratio", 
-            min_value=1.0, max_value=1000.0, value=50.0, step=1.0,
-            help="Strength of the detection signal. Higher = more confident"
-        )
+        
+        # Orbital period
+        if any(feat in model_features for feat in ['koi_period', 'pl_orbper']):
+            period_feat = next(feat for feat in ['koi_period', 'pl_orbper'] if feat in model_features)
+            user_inputs[period_feat] = st.number_input(
+                "Orbital Period (days)", 
+                min_value=0.1, max_value=1000.0, value=365.25, step=1.0,
+                help="How long the planet takes to orbit its star. Earth = 365 days"
+            )
+        
+        # Transit depth
+        if any(feat in model_features for feat in ['koi_depth', 'pl_trandep']):
+            depth_feat = next(feat for feat in ['koi_depth', 'pl_trandep'] if feat in model_features)
+            user_inputs[depth_feat] = st.number_input(
+                "Transit Depth (ppm)", 
+                min_value=1.0, max_value=100000.0, value=100.0, step=10.0,
+                help="How much the star dims when the planet passes in front"
+            )
+        
+        # Transit duration
+        if any(feat in model_features for feat in ['koi_duration', 'pl_trandur', 'pl_trandurh']):
+            duration_feat = next(feat for feat in ['koi_duration', 'pl_trandur', 'pl_trandurh'] if feat in model_features)
+            user_inputs[duration_feat] = st.number_input(
+                "Transit Duration (hours)", 
+                min_value=0.1, max_value=24.0, value=4.0, step=0.1,
+                help="How long the planet takes to cross the star"
+            )
+        
+        # Signal-to-noise ratio
+        if any(feat in model_features for feat in ['koi_model_snr', 'pl_snr']):
+            snr_feat = next(feat for feat in ['koi_model_snr', 'pl_snr'] if feat in model_features)
+            user_inputs[snr_feat] = st.number_input(
+                "Signal-to-Noise Ratio", 
+                min_value=1.0, max_value=1000.0, value=50.0, step=1.0,
+                help="Strength of the detection signal. Higher = more confident"
+            )
     
     with col2:
         st.markdown("**⭐ Star & Planet Properties:**")
-        koi_steff = st.number_input(
-            "Stellar Temperature (K)", 
-            min_value=2000.0, max_value=10000.0, value=5778.0, step=100.0,
-            help="Temperature of the star. Sun = 5,778 K"
-        )
-        koi_srad = st.number_input(
-            "Stellar Radius (solar radii)", 
-            min_value=0.1, max_value=10.0, value=1.0, step=0.1,
-            help="Size of the star. 1.0 = same as our Sun"
-        )
-        koi_prad = st.number_input(
-            "Planet Radius (Earth radii)", 
-            min_value=0.1, max_value=30.0, value=1.0, step=0.1,
-            help="Size of the planet. 1.0 = same as Earth"
-        )
-        koi_teq = st.number_input(
-            "Planet Temperature (K)", 
-            min_value=0.0, max_value=3000.0, value=288.0, step=10.0,
-            help="Estimated equilibrium temperature. Earth = 288 K"
-        )
-        koi_insol = st.number_input(
-            "Insolation Flux (Earth flux)", 
-            min_value=0.0, max_value=1000.0, value=1.0, step=0.1,
-            help="Amount of stellar energy received. 1.0 = same as Earth"
-        )
+        
+        # Stellar temperature
+        if any(feat in model_features for feat in ['koi_steff', 'st_teff']):
+            teff_feat = next(feat for feat in ['koi_steff', 'st_teff'] if feat in model_features)
+            user_inputs[teff_feat] = st.number_input(
+                "Stellar Temperature (K)", 
+                min_value=2000.0, max_value=10000.0, value=5778.0, step=100.0,
+                help="Temperature of the star. Sun = 5,778 K"
+            )
+        
+        # Stellar radius
+        if any(feat in model_features for feat in ['koi_srad', 'st_rad']):
+            srad_feat = next(feat for feat in ['koi_srad', 'st_rad'] if feat in model_features)
+            user_inputs[srad_feat] = st.number_input(
+                "Stellar Radius (solar radii)", 
+                min_value=0.1, max_value=10.0, value=1.0, step=0.1,
+                help="Size of the star. 1.0 = same as our Sun"
+            )
+        
+        # Planet radius
+        if any(feat in model_features for feat in ['koi_prad', 'pl_rade']):
+            prad_feat = next(feat for feat in ['koi_prad', 'pl_rade'] if feat in model_features)
+            user_inputs[prad_feat] = st.number_input(
+                "Planet Radius (Earth radii)", 
+                min_value=0.1, max_value=30.0, value=1.0, step=0.1,
+                help="Size of the planet. 1.0 = same as Earth"
+            )
+        
+        # Planet temperature
+        if any(feat in model_features for feat in ['koi_teq', 'pl_eqt']):
+            teq_feat = next(feat for feat in ['koi_teq', 'pl_eqt'] if feat in model_features)
+            user_inputs[teq_feat] = st.number_input(
+                "Planet Temperature (K)", 
+                min_value=0.0, max_value=3000.0, value=288.0, step=10.0,
+                help="Estimated equilibrium temperature. Earth = 288 K"
+            )
+        
+        # Insolation flux
+        if any(feat in model_features for feat in ['koi_insol', 'pl_insol']):
+            insol_feat = next(feat for feat in ['koi_insol', 'pl_insol'] if feat in model_features)
+            user_inputs[insol_feat] = st.number_input(
+                "Insolation Flux (Earth flux)", 
+                min_value=0.0, max_value=1000.0, value=1.0, step=0.1,
+                help="Amount of stellar energy received. 1.0 = same as Earth"
+            )
     
     if st.button("🚀 Classify Candidate", type="primary"):
-        # Prepare features
-        features = {
-            'koi_period': koi_period,
-            'koi_depth': koi_depth,
-            'koi_duration': koi_duration,
-            'koi_model_snr': koi_model_snr,
-            'koi_steff': koi_steff,
-            'koi_srad': koi_srad,
-            'koi_prad': koi_prad,
-            'koi_teq': koi_teq,
-            'koi_insol': koi_insol
-        }
+        # Prepare features dictionary with the exact feature names from the model
+        features = {feat: user_inputs.get(feat, 0.0) for feat in model_features}
         
         # Make prediction
         prediction, probability = predict_single(model_data, features)
