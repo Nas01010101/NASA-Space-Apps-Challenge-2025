@@ -13,7 +13,7 @@ Everything in one place for simplicity.
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from typing import Tuple, Dict, Any
+from typing import Tuple, Dict, Any, Optional, List
 import joblib
 
 from sklearn.preprocessing import StandardScaler
@@ -31,7 +31,8 @@ def run_full_pipeline(
     dataset_name: str = 'kepler',
     use_cached_data: bool = True,
     save_model: bool = True,
-    verbose: bool = True
+    verbose: bool = True,
+    selected_features: Optional[List[str]] = None
 ) -> Dict[str, Any]:
     """
     Run the complete pipeline from data download to model evaluation.
@@ -87,18 +88,25 @@ def run_full_pipeline(
     if verbose:
         print("\n[3/5] ⚙️ Engineering features...")
     
-    # Select key features for exoplanet classification (dataset-agnostic)
-    feature_cols = [
-        'koi_period', 'koi_depth', 'koi_duration', 'koi_model_snr',
-        'koi_steff', 'koi_srad', 'koi_prad', 'koi_teq', 'koi_insol',
-        # TESS equivalents
-        'period', 'depth', 'duration', 'snr', 'teff', 'srad', 'prad', 'teq', 'insol',
-        # K2 equivalents  
-        'pl_orbper', 'pl_trandep', 'pl_trandur', 'pl_snr', 'st_teff', 'st_rad', 'pl_rade', 'pl_eqt', 'pl_insol'
-    ]
-    
-    # Use only available features
-    feature_cols = [col for col in feature_cols if col in train_df.columns]
+    # Use selected features if provided, otherwise use default feature set
+    if selected_features is not None:
+        # Use user-selected features
+        feature_cols = [col for col in selected_features if col in train_df.columns]
+        if verbose:
+            print(f"   ✓ Using {len(feature_cols)} user-selected features")
+    else:
+        # Use default feature set (dataset-agnostic)
+        feature_cols = [
+            'koi_period', 'koi_depth', 'koi_duration', 'koi_model_snr',
+            'koi_steff', 'koi_srad', 'koi_prad', 'koi_teq', 'koi_insol',
+            # TESS equivalents
+            'period', 'depth', 'duration', 'snr', 'teff', 'srad', 'prad', 'teq', 'insol',
+            # K2 equivalents  
+            'pl_orbper', 'pl_trandep', 'pl_trandur', 'pl_snr', 'st_teff', 'st_rad', 'pl_rade', 'pl_eqt', 'pl_insol'
+        ]
+        
+        # Use only available features
+        feature_cols = [col for col in feature_cols if col in train_df.columns]
     
     X_train = train_df[feature_cols]
     y_train = train_df['target']

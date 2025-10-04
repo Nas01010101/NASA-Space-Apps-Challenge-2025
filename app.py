@@ -71,6 +71,40 @@ def get_readable_name(feature):
     return FEATURE_NAMES.get(feature, feature)
 
 
+def get_available_features_for_dataset(dataset_name):
+    """Get available features for a specific dataset."""
+    # Define feature sets for each dataset
+    feature_sets = {
+        'kepler': [
+            'koi_period', 'koi_depth', 'koi_duration', 'koi_model_snr',
+            'koi_steff', 'koi_srad', 'koi_smass', 'koi_prad', 'koi_teq', 
+            'koi_insol', 'koi_impact', 'koi_slogg'
+        ],
+        'tess': [
+            'pl_orbper', 'pl_trandep', 'pl_trandurh', 'st_teff', 'st_rad', 
+            'st_mass', 'pl_rade', 'pl_eqt', 'pl_insol', 'pl_imppar', 'st_logg'
+        ],
+        'k2': [
+            'pl_orbper', 'pl_trandep', 'pl_trandur', 'st_teff', 'st_rad', 
+            'st_mass', 'pl_rade', 'pl_eqt', 'pl_insol', 'pl_imppar', 'st_logg'
+        ]
+    }
+    
+    return feature_sets.get(dataset_name, [])
+
+
+def get_default_features_for_dataset(dataset_name):
+    """Get default (key) features for a specific dataset."""
+    # Define default feature sets (most important features)
+    default_sets = {
+        'kepler': ['koi_period', 'koi_depth', 'koi_duration', 'koi_steff', 'koi_prad'],
+        'tess': ['pl_orbper', 'pl_trandep', 'pl_trandurh', 'st_teff', 'pl_rade'],
+        'k2': ['pl_orbper', 'pl_trandep', 'pl_trandur', 'st_teff', 'pl_rade']
+    }
+    
+    return default_sets.get(dataset_name, [])
+
+
 # Page config
 st.set_page_config(
     page_title="Exoplanet-AI",
@@ -476,10 +510,85 @@ def show_model_training():
     Train an **XGBoost classifier** on **{dataset_info['name']}** data to distinguish confirmed exoplanets from false positives.
     """)
     
+    # Feature Selection Section
+    st.subheader("🎛️ Feature Selection")
+    
+    # Get available features for the selected dataset
+    available_features = get_available_features_for_dataset(selected_dataset)
+    
+    if not available_features:
+        st.error("❌ No features available. Please run the data pipeline first.")
+        return
+    
+    # Default feature sets for each dataset
+    default_features = get_default_features_for_dataset(selected_dataset)
+    
+    # Feature selection interface
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.markdown("**Select features for model training:**")
+        
+        # Multi-select for features
+        selected_features = st.multiselect(
+            "Choose features:",
+            options=available_features,
+            default=default_features,
+            help="Select which features to use for training the model. More features may improve accuracy but increase training time."
+        )
+        
+        if not selected_features:
+            st.warning("⚠️ Please select at least one feature for training.")
+            return
+    
+    with col2:
+        st.markdown("**Quick Selection:**")
+        
+        if st.button("🎯 Use All Features", help="Select all available features"):
+            st.session_state['selected_features'] = available_features
+            st.rerun()
+        
+        if st.button("⭐ Use Key Features", help="Select only the most important features"):
+            st.session_state['selected_features'] = default_features
+            st.rerun()
+        
+        if st.button("🔄 Reset Selection", help="Reset to default selection"):
+            if 'selected_features' in st.session_state:
+                del st.session_state['selected_features']
+            st.rerun()
+    
+    # Show selected features
+    if selected_features:
+        st.markdown(f"**Selected {len(selected_features)} features:**")
+        
+        # Display features in a nice format
+        feature_cols = st.columns(min(len(selected_features), 3))
+        for i, feature in enumerate(selected_features):
+            with feature_cols[i % 3]:
+                readable_name = get_readable_name(feature)
+                st.write(f"• {readable_name}")
+        
+        # Store selected features in session state
+        st.session_state['selected_features'] = selected_features
+    
+    st.markdown("---")
+    
     if st.button("▶️ Train Model", type="primary"):
-        # Run full pipeline
-        with st.spinner(f"Running full pipeline on {dataset_info['name']}... This may take a minute."):
-            results = run_full_pipeline(dataset_name=selected_dataset, use_cached_data=True, verbose=False)
+        # Get selected features from session state
+        selected_features = st.session_state.get('selected_features', default_features)
+        
+        if not selected_features:
+            st.error("❌ Please select at least one feature for training.")
+            return
+        
+        # Run full pipeline with selected features
+        with st.spinner(f"Running full pipeline on {dataset_info['name']} with {len(selected_features)} features... This may take a minute."):
+            results = run_full_pipeline(
+                dataset_name=selected_dataset, 
+                use_cached_data=True, 
+                selected_features=selected_features,
+                verbose=False
+            )
         
         st.session_state['results'] = results
         
