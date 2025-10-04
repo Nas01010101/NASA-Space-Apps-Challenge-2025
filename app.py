@@ -23,6 +23,7 @@ from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
 
 # Feature name mapping for better readability
 FEATURE_NAMES = {
+    # Kepler KOI features
     'koi_period': 'Orbital Period',
     'koi_depth': 'Transit Depth',
     'koi_duration': 'Transit Duration',
@@ -34,7 +35,35 @@ FEATURE_NAMES = {
     'koi_teq': 'Planet Temperature',
     'koi_insol': 'Insolation Flux',
     'koi_impact': 'Impact Parameter',
-    'koi_slogg': 'Stellar Surface Gravity'
+    'koi_slogg': 'Stellar Surface Gravity',
+    
+    # TESS TOI features
+    'pl_orbper': 'Orbital Period',
+    'pl_trandep': 'Transit Depth',
+    'pl_trandurh': 'Transit Duration',
+    'pl_snr': 'Signal-to-Noise Ratio',
+    'st_teff': 'Stellar Temperature',
+    'st_rad': 'Stellar Radius',
+    'st_mass': 'Stellar Mass',
+    'pl_rade': 'Planet Radius',
+    'pl_eqt': 'Planet Temperature',
+    'pl_insol': 'Insolation Flux',
+    'pl_imppar': 'Impact Parameter',
+    'st_logg': 'Stellar Surface Gravity',
+    
+    # K2 features
+    'pl_orbper': 'Orbital Period',
+    'pl_trandep': 'Transit Depth',
+    'pl_trandur': 'Transit Duration',
+    'pl_snr': 'Signal-to-Noise Ratio',
+    'st_teff': 'Stellar Temperature',
+    'st_rad': 'Stellar Radius',
+    'st_mass': 'Stellar Mass',
+    'pl_rade': 'Planet Radius',
+    'pl_eqt': 'Planet Temperature',
+    'pl_insol': 'Insolation Flux',
+    'pl_impact': 'Impact Parameter',
+    'st_logg': 'Stellar Surface Gravity'
 }
 
 def get_readable_name(feature):
@@ -343,7 +372,7 @@ def show_data_pipeline():
         if selected_dataset == 'kepler':
             key_features = ['koi_period', 'koi_depth', 'koi_duration', 'koi_steff', 'koi_prad']
         elif selected_dataset == 'tess':
-            key_features = ['period', 'depth', 'duration', 'teff', 'prad']
+            key_features = ['pl_orbper', 'pl_trandep', 'pl_trandurh', 'st_teff', 'pl_rade']
         else:  # k2
             key_features = ['pl_orbper', 'pl_trandep', 'pl_trandur', 'st_teff', 'pl_rade']
         
