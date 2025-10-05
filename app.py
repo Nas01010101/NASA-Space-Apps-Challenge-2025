@@ -937,7 +937,7 @@ def show_data_pipeline():
         
         # Feature selection interface
         st.markdown("** Select Key Features for Analysis:**")
-        st.info(f" Showing the **{len(available_features)} most important features** for {dataset_info['name']} classification (same as model training).")
+        # Info message removed for cleaner interface
         
         col1, col2 = st.columns(2)
         
@@ -1398,15 +1398,7 @@ def show_model_training():
         )
         st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
-        st.info("""
-        **Interpretation:**
-        - **Green (True Positives)**: Model correctly identified exoplanets with high confidence
-        - **Blue (True Negatives)**: Model correctly identified false positives with low confidence
-        - **Orange (False Positives)**: Model incorrectly classified false positives as exoplanets
-        - **Red (False Negatives)**: Model missed real exoplanets (predicted low confidence)
-        """)
-        
-        st.info("Model is trained and saved! You can now make predictions.")
+        # Blue info messages removed for cleaner interface
 
 
 def show_model_intelligence():
