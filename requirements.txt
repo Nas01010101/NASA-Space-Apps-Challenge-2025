@@ -5,7 +5,7 @@ scikit-learn>=1.3.0
 
 # Data Acquisition
 requests>=2.31.0
-# lightkurve>=2.5.0  # Removed for cleaner interface
+# lightkurve>=2.5.0  # Optional for light curve analysis
 
 # Visualization
 matplotlib>=3.7.0

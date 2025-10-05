@@ -13,13 +13,13 @@ import time
 def save_and_cache_data(df, output_path, dataset_name, verbose=False):
     """Helper function to save data and handle caching."""
     try:
-        # Create output directory if needed
+        # Ensure output directory exists
         output_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            # Data saved
+            pass  # Data saved
         
         return df
     
@@ -64,12 +64,12 @@ def fetch_koi_data(
             print(f"✓ Loading cached data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            # Data loaded
+            pass  # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        # Downloading KOI data
+        pass  # Downloading KOI data
     
     # SQL query to fetch KOI cumulative table
     # Only get entries with disposition labels (for training)
@@ -81,13 +81,13 @@ def fetch_koi_data(
     try:
         df = download_via_tap(query, verbose=verbose)
         
-        # Create output directory if needed
+        # Ensure output directory exists
         output_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            # Data saved
+            pass  # Data saved
         
         return df
     
@@ -135,12 +135,12 @@ def fetch_k2_data(
             print(f"✓ Loading cached K2 data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            # Data loaded
+            pass  # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        # Downloading K2 data
+        pass  # Downloading K2 data
     
     # SQL query for K2 planets and candidates table
     # Note: K2 table doesn't have a simple disposition column like KOI
@@ -152,13 +152,13 @@ def fetch_k2_data(
     try:
         df = download_via_tap(query, verbose=verbose)
         
-        # Create output directory if needed
+        # Ensure output directory exists
         output_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            # Data saved
+            pass  # Data saved
         
         return df
     
@@ -205,12 +205,12 @@ def fetch_tess_data(
             print(f"✓ Loading cached TESS data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            # Data loaded
+            pass  # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        # Downloading TESS TOI data
+        pass  # Downloading TESS TOI data
     
     # SQL query for TESS TOI table
     # tfopwg_disp is the disposition column (CP=Confirmed Planet, FP=False Positive, etc.)
@@ -222,13 +222,13 @@ def fetch_tess_data(
     try:
         df = download_via_tap(query, verbose=verbose)
         
-        # Create output directory if needed
+        # Ensure output directory exists
         output_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            # Data saved
+            pass  # Data saved
         
         return df
     
@@ -297,7 +297,7 @@ def get_dataset_info(dataset_name: str = 'kepler') -> dict:
         },
         'k2': {
             'name': 'K2 Planets and Candidates',
-            'disposition_col': 'disposition',  # Fixed: correct column name
+            'disposition_col': 'disposition',
             'positive_class': 'CONFIRMED',
             'negative_class': 'FALSE POSITIVE',
             'url': 'https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=k2pandc',
@@ -355,7 +355,7 @@ def download_via_tap(query: str, output_format: str = 'csv', verbose: bool = Tru
     }
     
     if verbose:
-        # Executing query
+        pass  # Executing query
     
     try:
         # Make request with timeout
@@ -367,7 +367,7 @@ def download_via_tap(query: str, output_format: str = 'csv', verbose: bool = Tru
         df = pd.read_csv(StringIO(response.text))
         
         if verbose:
-            # Data downloaded
+            pass  # Data downloaded
         
         return df
     

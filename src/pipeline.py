@@ -261,7 +261,7 @@ def predict_single(
     scaler = model_data['scaler']
     feature_names = model_data['features']
     
-    # Create feature vector in correct order
+    # Generate feature vector in correct order
     X = np.array([[features[f] for f in feature_names]])
     
     # Scale and predict

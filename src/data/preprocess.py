@@ -48,7 +48,7 @@ def clean_data(
         FALSE POSITIVE    4839
     """
     if verbose:
-        # Cleaning data
+        pass  # Cleaning data
     
     df_clean = df.copy()
     
@@ -57,13 +57,13 @@ def clean_data(
         original_len = len(df_clean)
         df_clean = df_clean[df_clean[target_col].isin([positive_class, negative_class])]
         if verbose:
-            # Filtered to binary classes
+            pass  # Filtered to binary classes
     
     # Step 2: Remove duplicates
     original_len = len(df_clean)
     df_clean = df_clean.drop_duplicates()
     if verbose and original_len != len(df_clean):
-        # Removed duplicates
+        pass  # Duplicates removed
     
     # Step 3: Drop columns with >80% missing data
     missing_threshold = 0.8
@@ -74,7 +74,7 @@ def clean_data(
     if verbose:
         dropped = original_cols - len(df_clean.columns)
         if dropped > 0:
-            # Dropped columns with high missing data
+            pass  # Dropped columns with high missing data
     
     # Step 4: Handle missing values in remaining columns
     # For numeric columns, fill with median
@@ -88,7 +88,7 @@ def clean_data(
     if verbose:
         remaining_missing = df_clean[numeric_cols].isna().sum().sum()
         if remaining_missing == 0:
-            # Filled missing values
+            pass  # Filled missing values
     
     # Step 5: Remove outliers (optional - using IQR method on key features)
     # We'll be conservative and only remove extreme outliers
@@ -105,10 +105,10 @@ def clean_data(
         df_clean = df_clean[(df_clean[feat] >= lower) & (df_clean[feat] <= upper)]
     
     if verbose and original_len != len(df_clean):
-            # Removed extreme outliers
+            pass  # Extreme outliers removed
     
     if verbose:
-        # Final preprocessing complete
+        pass  # Final preprocessing complete
     
     return df_clean
 
@@ -216,14 +216,13 @@ def split_data(
     )
     
     if verbose:
-        # Data split complete
+        pass  # Data split complete
         
         # Class distribution
         for split_name, split_df in [('Train', train_df), ('Val', val_df), ('Test', test_df)]:
             counts = split_df[target_col].value_counts()
             pos_pct = counts.get(1, 0) / len(split_df) * 100
-            # Class distribution calculated
-                  f"{counts.get(0, 0)} negative ({100-pos_pct:.1f}%)")
+            pass  # Class distribution calculated
     
     return train_df, val_df, test_df
 

@@ -19,13 +19,11 @@ import random
 import matplotlib.pyplot as plt
 import shap
 
-# Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
 
-# Helper function to reduce code duplication
 def load_and_preprocess_data(dataset_name, verbose=False):
     """Load and preprocess data for a given dataset."""
     from src.data.preprocess import clean_data, encode_target, split_data
@@ -251,7 +249,7 @@ def create_planet_cluster():
     # Generate a planet-like spherical cluster with more points
     n_points = 3000
     
-    # Create spherical distribution for planet shape
+    # Generate spherical distribution for planet shape
     phi = np.random.uniform(0, 2*np.pi, n_points)
     costheta = np.random.uniform(-1, 1, n_points)
     u = np.random.uniform(0, 1, n_points)
@@ -264,7 +262,7 @@ def create_planet_cluster():
     y = r * np.sin(theta) * np.sin(phi)
     z = r * np.cos(theta)
     
-    # Add more atmospheric glow around the planet
+    # Apply atmospheric glow effect
     n_atmosphere = 3000
     phi_atm = np.random.uniform(0, 2*np.pi, n_atmosphere)
     theta_atm = np.random.uniform(0, np.pi, n_atmosphere)
@@ -279,11 +277,11 @@ def create_planet_cluster():
     y = np.concatenate([y, y_atm])
     z = np.concatenate([z, z_atm])
     
-    # Create smooth color gradient from center to edge
+    # Generate smooth color gradient from center to edge
     distances = np.sqrt(x**2 + y**2 + z**2)
     colors = 1 - (distances / distances.max())
     
-    # Create the scatter plot with gradient colors
+    # Generate scatter plot with gradient colors
     fig = go.Figure(data=go.Scatter3d(
         x=x, y=y, z=z,
         mode='markers',
@@ -431,7 +429,7 @@ st.markdown(DARK_THEME_CSS, unsafe_allow_html=True)
 def main():
     """Main app function."""
     
-    # Remove the main title to avoid duplication with navigation
+    # Configure layout without main title
     # st.title("ETERNITY: NASA Space Apps Challenge")
     # st.markdown("**Classify exoplanet candidates using machine learning**")
     
@@ -497,7 +495,7 @@ def main():
 def show_home():
     """Home page with project overview and planet cluster."""
     
-    # Create modern navigation
+    # Configure navigation
     create_modern_navigation()
     
     # Main content layout with planet cluster
@@ -550,7 +548,7 @@ def show_home():
         """)
     
     with col2:
-        # Create and display planet cluster
+        # Display planet cluster
         planet_fig = create_planet_cluster()
         st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
     
@@ -758,7 +756,7 @@ def show_data_pipeline():
         available = [f for f in key_features if f in df_clean.columns]
         
         if available and target_col in df_clean.columns:
-            # Add planet ID column if available
+            # Include planet ID column if available
             display_columns = available + [target_col]
             
             # Check for planet ID columns for each dataset
@@ -770,7 +768,7 @@ def show_data_pipeline():
             elif selected_dataset == 'k2':
                 planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
             
-            # Add the first available planet ID column
+            # Include the first available planet ID column
             planet_id_found = False
             for col in planet_id_cols:
                 if col in df_clean.columns:
@@ -902,7 +900,7 @@ def show_data_pipeline():
         )
         
         if scatter_x and scatter_y:
-            # Create a container for the scatter plot with overlay controls
+            # Configure scatter plot container with overlay controls
             scatter_container = st.container()
             
             with scatter_container:
@@ -921,7 +919,7 @@ def show_data_pipeline():
                 # Prepare hover data with planet ID
                 hover_data = {}
                 
-                # Add planet ID column to hover data
+                # Include planet ID column in hover data
                 planet_id_cols = []
                 if selected_dataset == 'kepler':
                     planet_id_cols = ['kepid', 'koi_name', 'kepoi_name']
@@ -930,7 +928,7 @@ def show_data_pipeline():
                 elif selected_dataset == 'k2':
                     planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
                 
-                # Add the first available planet ID column to hover data
+                # Include the first available planet ID column in hover data
                 planet_id_found = False
                 for col in planet_id_cols:
                     if col in scatter_data.columns:
@@ -944,7 +942,7 @@ def show_data_pipeline():
                     scatter_data['row_id'] = scatter_data.index + 1
                     hover_data['row_id'] = True
                 
-                # Add target column to hover data
+                # Include target column in hover data
                 hover_data[target_col] = True
                 
                 fig = px.scatter(
@@ -968,7 +966,7 @@ def show_data_pipeline():
                     hover_data=hover_data
                 )
                 
-                # Add planet ID to hover data
+                # Include planet ID in hover data
                 planet_id_col = None
                 planet_id_cols = []
                 if selected_dataset == 'kepler':
@@ -984,7 +982,7 @@ def show_data_pipeline():
                         planet_id_col = col
                         break
                 
-                # Add custom data for click events with planet ID
+                # Configure custom data for click events with planet ID
                 if planet_id_col:
                     fig.update_traces(
                         customdata=scatter_data[planet_id_col],
@@ -1051,7 +1049,7 @@ def show_model_training():
     with col1:
         st.markdown("**Select features for model training:**")
         
-        # Create readable options for multiselect
+        # Configure readable options for multiselect
         feature_options = {get_readable_name(feat): feat for feat in available_features}
         readable_options = list(feature_options.keys())
         default_readable = [get_readable_name(feat) for feat in default_features]
@@ -1199,7 +1197,7 @@ def show_model_training():
         # Prediction confidence distribution
         st.subheader(" Prediction Confidence Distribution")
         
-        # Create histogram of prediction probabilities by true class
+        # Generate histogram of prediction probabilities by true class
         y_pred = results['predictions']['y_pred']
         y_pred_proba = results['predictions']['y_pred_proba']
         y_test = results['predictions']['y_test']
@@ -1291,7 +1289,7 @@ def show_model_intelligence():
         st.error(f"Error loading model: {str(e)}")
         return
     
-    # Create tabs for different sections
+    # Configure tabs for different sections
     tab1, tab2, tab3 = st.tabs([
         "Model Interpretability", "Scientific Validation", "Interactive Explorer"
     ])
@@ -1320,7 +1318,7 @@ def show_model_interpretability(model, scaler, features, test_df):
         'Importance': model.feature_importances_
     }).sort_values('Importance', ascending=True)
     
-    # Create horizontal bar chart
+    # Generate horizontal bar chart
     fig = px.bar(
         importance_df, 
         x='Importance', 
@@ -1360,7 +1358,7 @@ def show_model_interpretability(model, scaler, features, test_df):
     st.markdown("**SHAP Summary Plot:**")
     st.markdown("Shows how each feature contributes to predictions across all samples.")
     
-    # Create SHAP summary plot
+    # Generate SHAP summary plot
     fig, ax = plt.subplots(figsize=(10, 6))
     shap.summary_plot(shap_values, X_sample, feature_names=features, show=False)
     st.pyplot(fig)
@@ -1472,7 +1470,7 @@ def show_interactive_model_explorer(model, scaler, features, dataset_info):
     
     st.markdown("Adjust feature values to see how the model's prediction changes:")
     
-    # Create input sliders for features
+    # Configure input sliders for features
     input_values = {}
     cols = st.columns(3)
     
@@ -1556,7 +1554,7 @@ def show_predictions():
         st.error("Model features not found. Please retrain the model.")
         return
     
-    # Create dynamic input fields based on model features
+    # Configure dynamic input fields based on model features
     col1, col2 = st.columns(2)
     
     user_inputs = {}
