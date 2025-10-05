@@ -417,7 +417,7 @@ def get_default_features_for_dataset(dataset_name):
 # Page config
 st.set_page_config(
     page_title="ETERNITY",
-    page_icon="🌌",
+    page_icon="🔬",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -1007,11 +1007,11 @@ def show_model_training():
             st.session_state['selected_features'] = available_features
             st.rerun()
         
-        if st.button("⭐ Use Key Features", help="Select only the most important features"):
+        if st.button("Use Key Features", help="Select only the most important features"):
             st.session_state['selected_features'] = default_features
             st.rerun()
         
-        if st.button("🔄 Reset Selection", help="Reset to default selection"):
+        if st.button("Reset Selection", help="Reset to default selection"):
             if 'selected_features' in st.session_state:
                 del st.session_state['selected_features']
             st.rerun()
@@ -1183,24 +1183,7 @@ def show_model_training():
         - **Red (False Negatives)**: Model missed real exoplanets (predicted low confidence)
         """)
         
-        # Training history
-        st.subheader("📉 Learning Curve")
-        
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            st.markdown("**Training Set:**")
-            st.write(f"Accuracy: {results['metrics']['train']['accuracy']:.3f}")
-            st.write(f"F1 Score: {results['metrics']['train']['f1']:.3f}")
-        with col2:
-            st.markdown("**Validation Set:**")
-            st.write(f"Accuracy: {results['metrics']['val']['accuracy']:.3f}")
-            st.write(f"F1 Score: {results['metrics']['val']['f1']:.3f}")
-        with col3:
-            st.markdown("**Test Set:**")
-            st.write(f"Accuracy: {results['metrics']['test']['accuracy']:.3f}")
-            st.write(f"F1 Score: {results['metrics']['test']['f1']:.3f}")
-        
-        st.info(" Model is trained and saved! You can now make predictions.")
+        st.info("Model is trained and saved! You can now make predictions.")
 
 
 def show_model_intelligence():
@@ -1489,17 +1472,17 @@ def show_predictions():
     # Load model
     try:
         model_data = load_trained_model(str(model_path))
-        st.success(" Model loaded successfully!")
+        st.success("Model loaded successfully!")
     except Exception as e:
-        st.error(f" Error loading model: {e}")
+        st.error(f"Error loading model: {e}")
         return
     
-    st.subheader(" Enter Candidate Parameters")
+    st.subheader("Enter Candidate Parameters")
     
     # Get the features used by the trained model
     model_features = model_data.get('features', [])
     if not model_features:
-        st.error(" Model features not found. Please retrain the model.")
+        st.error("Model features not found. Please retrain the model.")
         return
     
     # Create dynamic input fields based on model features
@@ -1508,7 +1491,7 @@ def show_predictions():
     user_inputs = {}
     
     with col1:
-        st.markdown("**🌟 Transit Measurements:**")
+        st.markdown("**Transit Measurements:**")
         
         # Orbital period
         if any(feat in model_features for feat in ['koi_period', 'pl_orbper']):
@@ -1547,7 +1530,7 @@ def show_predictions():
             )
     
     with col2:
-        st.markdown("**⭐ Star & Planet Properties:**")
+        st.markdown("**Star & Planet Properties:**")
         
         # Stellar temperature
         if any(feat in model_features for feat in ['koi_steff', 'st_teff']):
