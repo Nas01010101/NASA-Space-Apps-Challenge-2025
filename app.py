@@ -109,13 +109,16 @@ DARK_THEME_CSS = """
         background: rgba(26, 26, 46, 0.9);
         backdrop-filter: blur(10px);
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 0;
     }
     
     .nav-logo h1 {
-        color: #FFD700;
-        font-size: 2rem;
+        color: white;
+        font-size: 2.5rem;
+        font-weight: 300;
         margin: 0;
-        text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        letter-spacing: 2px;
     }
     
     /* Plotly chart styling */
@@ -143,95 +146,88 @@ DARK_THEME_CSS = """
 </style>
 """
 
-def create_interactive_galaxy():
-    """Create an interactive galaxy background for the home page."""
-    # Generate star field with varying intensities
-    n_stars = 2000
-    x = np.random.normal(0, 1, n_stars)
-    y = np.random.normal(0, 1, n_stars)
-    z = np.random.normal(0, 0.5, n_stars)
+def create_planet_cluster():
+    """Create a smooth planet-like cluster of points for the home page."""
+    # Generate a planet-like spherical cluster
+    n_points = 3000
     
-    # Create galaxy-like clustering
-    cluster_centers = [(0.5, 0.3), (-0.3, -0.2), (0.1, 0.6), (-0.4, 0.4), (0.3, -0.5)]
-    for cx, cy in cluster_centers:
-        cluster_size = np.random.randint(100, 300)
-        cluster_x = np.random.normal(cx, 0.4, cluster_size)
-        cluster_y = np.random.normal(cy, 0.4, cluster_size)
-        x = np.concatenate([x, cluster_x])
-        y = np.concatenate([y, cluster_y])
-        z = np.concatenate([z, np.random.normal(0, 0.3, cluster_size)])
+    # Create spherical distribution for planet shape
+    phi = np.random.uniform(0, 2*np.pi, n_points)
+    costheta = np.random.uniform(-1, 1, n_points)
+    u = np.random.uniform(0, 1, n_points)
     
-    # Add some bright stars
-    bright_stars_x = np.random.normal(0, 0.8, 50)
-    bright_stars_y = np.random.normal(0, 0.8, 50)
-    bright_stars_z = np.random.normal(0, 0.2, 50)
+    theta = np.arccos(costheta)
+    r = u**(1/3)  # Uniform distribution in sphere
     
-    x = np.concatenate([x, bright_stars_x])
-    y = np.concatenate([y, bright_stars_y])
-    z = np.concatenate([z, bright_stars_z])
+    # Convert to Cartesian coordinates
+    x = r * np.sin(theta) * np.cos(phi)
+    y = r * np.sin(theta) * np.sin(phi)
+    z = r * np.cos(theta)
     
-    # Create colors based on position and intensity
-    colors = np.sqrt(x**2 + y**2 + z**2)
-    colors = (colors - colors.min()) / (colors.max() - colors.min())
+    # Add some atmospheric glow around the planet
+    n_atmosphere = 1000
+    phi_atm = np.random.uniform(0, 2*np.pi, n_atmosphere)
+    theta_atm = np.random.uniform(0, np.pi, n_atmosphere)
+    r_atm = np.random.uniform(1.2, 1.8, n_atmosphere)
     
-    # Create interactive 3D scatter plot
+    x_atm = r_atm * np.sin(theta_atm) * np.cos(phi_atm)
+    y_atm = r_atm * np.sin(theta_atm) * np.sin(phi_atm)
+    z_atm = r_atm * np.cos(theta_atm)
+    
+    # Combine planet and atmosphere
+    x = np.concatenate([x, x_atm])
+    y = np.concatenate([y, y_atm])
+    z = np.concatenate([z, z_atm])
+    
+    # Create smooth color gradient from center to edge
+    distances = np.sqrt(x**2 + y**2 + z**2)
+    colors = 1 - (distances / distances.max())
+    
+    # Create the scatter plot
     fig = go.Figure(data=go.Scatter3d(
         x=x, y=y, z=z,
         mode='markers',
         marker=dict(
-            size=3,
+            size=2,
             color=colors,
             colorscale='Viridis',
-            opacity=0.8,
+            opacity=0.6,
             line=dict(width=0),
             sizemode='diameter'
         ),
-        hovertemplate='Star: (%{x:.2f}, %{y:.2f}, %{z:.2f})<extra></extra>',
-        name='Galaxy Stars'
+        hovertemplate='Point: (%{x:.2f}, %{y:.2f}, %{z:.2f})<extra></extra>',
+        name='Planet Cluster'
     ))
-    
-    # Add some connecting lines for constellation effect
-    for i in range(0, len(x), 20):
-        if i + 1 < len(x):
-            fig.add_trace(go.Scatter3d(
-                x=[x[i], x[i+1]], 
-                y=[y[i], y[i+1]], 
-                z=[z[i], z[i+1]],
-                mode='lines',
-                line=dict(color='rgba(255, 255, 255, 0.1)', width=1),
-                showlegend=False,
-                hoverinfo='skip'
-            ))
     
     fig.update_layout(
         scene=dict(
-            xaxis=dict(visible=False, range=[-3, 3]),
-            yaxis=dict(visible=False, range=[-3, 3]),
+            xaxis=dict(visible=False, range=[-2, 2]),
+            yaxis=dict(visible=False, range=[-2, 2]),
             zaxis=dict(visible=False, range=[-2, 2]),
             bgcolor='rgba(0,0,0,0)',
             camera=dict(
-                eye=dict(x=1.5, y=1.5, z=1.5)
+                eye=dict(x=1.2, y=1.2, z=1.2)
             )
         ),
         paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',
         margin=dict(l=0, r=0, t=0, b=0),
         showlegend=False,
-        height=600,
-        width=800
+        height=500,
+        width=700
     )
     
     return fig
 
 def create_modern_navigation():
-    """Create modern navigation similar to Ciela Institute."""
+    """Create modern navigation with ETERNITY branding."""
     st.markdown("""
     <div class="modern-nav">
         <div class="nav-logo">
-            <h1>🌌 Exoplanet-AI</h1>
+            <h1>ETERNITY</h1>
         </div>
         <div class="nav-menu">
-            <p style="color: #FFD700; margin: 0;">Montreal Institute for Astrophysics and Machine Learning</p>
+            <p style="color: #FFD700; margin: 0;">A NASA Space Apps Challenge</p>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -335,18 +331,25 @@ st.markdown(DARK_THEME_CSS, unsafe_allow_html=True)
 def main():
     """Main app function."""
     
-    st.title("🪐 Exoplanet-AI: NASA Space Apps Challenge")
-    st.markdown("**Classify exoplanet candidates using machine learning**")
+    # Remove the main title to avoid duplication with navigation
+    # st.title("ETERNITY: NASA Space Apps Challenge")
+    # st.markdown("**Classify exoplanet candidates using machine learning**")
     
     # Sidebar
-    st.sidebar.title("Navigation")
+    st.sidebar.markdown("""
+    <div style="text-align: center; margin-bottom: 30px;">
+        <h1 style="color: white; font-size: 1.8rem; font-weight: 300; letter-spacing: 2px; margin: 0;">ETERNITY</h1>
+        <p style="color: #FFD700; font-size: 0.9rem; margin: 5px 0 0 0;">A NASA Space Apps Challenge</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
     page = st.sidebar.radio(
-        "Choose a page:",
-        ["🏠 Home", "📊 Data Pipeline", "🤖 Model Training", "🔮 Make Predictions"]
+        "Navigation:",
+        ["Home", "Data Pipeline", "Model Training", "Make Predictions"]
     )
     
     st.sidebar.markdown("---")
-    st.sidebar.subheader("🛸 Dataset Selection")
+    st.sidebar.subheader("Dataset Selection")
     
     # Dataset selector
     dataset_choice = st.sidebar.selectbox(
@@ -381,46 +384,60 @@ def main():
     [View on NASA Archive]({dataset_info['url']})
     """)
     
-    if page == "🏠 Home":
+    if page == "Home":
         show_home()
-    elif page == "📊 Data Pipeline":
+    elif page == "Data Pipeline":
         show_data_pipeline()
-    elif page == "🤖 Model Training":
+    elif page == "Model Training":
         show_model_training()
-    elif page == "🔮 Make Predictions":
+    elif page == "Make Predictions":
         show_predictions()
 
 
 def show_home():
-    """Home page with project overview and interactive galaxy."""
+    """Home page with project overview and planet cluster."""
     
     # Create modern navigation
     create_modern_navigation()
     
-    # Interactive Galaxy Background
-    st.markdown("""
-    <div class="galaxy-container">
-        <div class="galaxy-stars">
-    """, unsafe_allow_html=True)
+    # Main content layout with planet cluster
+    col1, col2 = st.columns([1, 1])
     
-    # Create and display interactive galaxy
-    galaxy_fig = create_interactive_galaxy()
-    st.plotly_chart(galaxy_fig, use_container_width=True, key="galaxy_home")
+    with col1:
+        st.markdown("""
+        <div style="margin-top: 0; padding-top: 0;">
+            <h1 style="font-size: 3.5rem; font-weight: 300; color: white; margin: 0; font-family: 'Helvetica Neue', 'Arial', sans-serif; letter-spacing: 3px;">
+                Explore<br>Algorithmically
+            </h1>
+            <p style="color: #FFD700; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
+                A NASA Space Apps Challenge
+            </p>
+            <p style="color: #CCCCCC; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px;">
+                ETERNITY is a research project associated with the NASA Space Apps Challenge, 
+                with the mission to contribute to breakthrough discoveries in exoplanet detection 
+                by developing new computational data analysis methods. It supports a unique 
+                interdisciplinary approach combining astrophysics and machine learning.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
     
-    st.markdown("</div></div>", unsafe_allow_html=True)
+    with col2:
+        # Create and display planet cluster
+        planet_fig = create_planet_cluster()
+        st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
     
     # Main content with modern styling
     st.markdown("""
-    <div class="metric-card">
+    <div class="metric-card" style="margin-top: 40px;">
     """, unsafe_allow_html=True)
     
     col1, col2 = st.columns([2, 1])
     
     with col1:
-        st.header("🌌 Welcome to Exoplanet-AI")
+        st.header("Welcome to ETERNITY")
         st.markdown("""
         <div style="color: #FFD700; font-size: 1.2em; margin-bottom: 20px;">
-        Montreal Institute for Astrophysics and Machine Learning
+        Exoplanet Detection with Machine Learning
         </div>
         """, unsafe_allow_html=True)
         
