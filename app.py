@@ -42,7 +42,7 @@ def load_and_preprocess_data(dataset_name, verbose=False):
     df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
     train_df, val_df, test_df = split_data(df_encoded, verbose=verbose)
     
-    return df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info
+    return df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info, target_col, positive_class, negative_class
 
 # Dark aesthetic theme CSS
 DARK_THEME_CSS = """
@@ -637,7 +637,7 @@ def show_data_pipeline():
     # Load raw data button
     if st.button("Run Data Pipeline", type="primary"):
         with st.spinner(f"Downloading and preprocessing {dataset_info['name']} data..."):
-            df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(selected_dataset, verbose=False)
+            df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info, target_col, positive_class, negative_class = load_and_preprocess_data(selected_dataset, verbose=False)
         
         st.success(f"Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
         
@@ -1319,7 +1319,7 @@ def show_model_intelligence():
         features = model_data['features']
         
         # Load some data for analysis
-        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(selected_dataset, verbose=False)
+        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info, target_col, positive_class, negative_class = load_and_preprocess_data(selected_dataset, verbose=False)
         
     except Exception as e:
         st.error(f"Error loading model: {str(e)}")
@@ -1512,7 +1512,7 @@ def show_interactive_model_explorer(model, scaler, features, dataset_info):
     
     # Get training data for ranges
     try:
-        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(dataset_info['name'].lower(), verbose=False)
+        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info, target_col, positive_class, negative_class = load_and_preprocess_data(dataset_info['name'].lower(), verbose=False)
         
         for i, feature in enumerate(features):
             with cols[i % 3]:
