@@ -768,7 +768,7 @@ def show_data_pipeline():
         st.markdown("** Select Key Features for Analysis:**")
         st.info(f" Showing the **{len(available_features)} most important features** for {dataset_info['name']} classification (same as model training).")
         
-        col1, col2, col3 = st.columns(3)
+        col1, col2 = st.columns(2)
         
         with col1:
             st.markdown("**Box Plot Features:**")
@@ -778,13 +778,6 @@ def show_data_pipeline():
                 index=0,
                 format_func=get_readable_name,
                 help="Choose which key feature to analyze in the first box plot"
-            )
-            box_feature2 = st.selectbox(
-                "Second feature for box plot:",
-                options=[f for f in available_features if f != box_feature1],
-                index=0,
-                format_func=get_readable_name,
-                help="Choose which key feature to analyze in the second box plot"
             )
         
         with col2:
@@ -881,81 +874,40 @@ def show_data_pipeline():
             scatter_container = st.container()
             
             with scatter_container:
-                # Create columns for the plot and overlay controls
-                col_plot, col_controls = st.columns([3, 1])
+                # Prepare data for scatter plot
+                scatter_data = df_clean.sample(min(sample_size, len(df_clean)))
                 
-                with col_plot:
-                    # Prepare data for scatter plot
-                    scatter_data = df_clean.sample(min(sample_size, len(df_clean)))
-                    
-                    # Handle size parameter - ensure positive values
-                    size_col = None
-                    if scatter_size != "None":
-                        size_col = scatter_size
-                        # Take absolute value and add small offset to avoid zero/negative sizes
-                        scatter_data = scatter_data.copy()
-                        scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
-                        size_col = f'{size_col}_abs'
-                    
-                    fig = px.scatter(
-                        scatter_data,
-                        x=scatter_x,
-                        y=scatter_y,
-                        color=target_col,
-                        size=size_col,
-                        title=f"{get_readable_name(scatter_x)} vs {get_readable_name(scatter_y)}",
-                        labels={
-                            scatter_x: get_readable_name(scatter_x),
-                            scatter_y: get_readable_name(scatter_y),
-                            size_col: get_readable_name(scatter_size) if scatter_size != "None" else None,
-                            target_col: 'Class'
-                        },
-                        color_discrete_map={
-                            positive_class: '#28a745',
-                            negative_class: '#dc3545'
-                        },
-                        opacity=0.6
-                    )
-                    
-                    # Add overlay controls using HTML/CSS
-                    st.markdown("""
-                    <div class="scatter-controls">
-                        <h4 style="margin: 0 0 10px 0; color: #212529;">Plot Controls</h4>
-                        <p style="margin: 5px 0; color: #6C757D; font-size: 0.9em;">
-                            <strong>X-axis:</strong> {x_feature}<br>
-                            <strong>Y-axis:</strong> {y_feature}<br>
-                            <strong>Size:</strong> {size_feature}<br>
-                            <strong>Sample:</strong> {sample_count:,} points
-                        </p>
-                    </div>
-                    """.format(
-                        x_feature=get_readable_name(scatter_x),
-                        y_feature=get_readable_name(scatter_y),
-                        size_feature=get_readable_name(scatter_size) if scatter_size != "None" else "None",
-                        sample_count=len(scatter_data)
-                    ), unsafe_allow_html=True)
-                    
-                    st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+                # Handle size parameter - ensure positive values
+                size_col = None
+                if scatter_size != "None":
+                    size_col = scatter_size
+                    # Take absolute value and add small offset to avoid zero/negative sizes
+                    scatter_data = scatter_data.copy()
+                    scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
+                    size_col = f'{size_col}_abs'
                 
-                with col_controls:
-                    st.markdown("**Quick Controls:**")
-                    st.markdown("**Current Selection:**")
-                    st.write(f"X: {get_readable_name(scatter_x)}")
-                    st.write(f"Y: {get_readable_name(scatter_y)}")
-                    if scatter_size != "None":
-                        st.write(f"Size: {get_readable_name(scatter_size)}")
-                    else:
-                        st.write("Size: None")
-                    st.write(f"Points: {len(scatter_data):,}")
-                    
-                    st.markdown("**Plot Options:**")
-                    show_trend = st.checkbox("Show trend line", value=False)
-                    show_stats = st.checkbox("Show statistics", value=True)
-                    
-                    if show_trend:
-                        st.info("Trend line will be added to the plot")
-                    if show_stats:
-                        st.info("Statistics will be displayed below")
+                fig = px.scatter(
+                    scatter_data,
+                    x=scatter_x,
+                    y=scatter_y,
+                    color=target_col,
+                    size=size_col,
+                    title=f"{get_readable_name(scatter_x)} vs {get_readable_name(scatter_y)}",
+                    labels={
+                        scatter_x: get_readable_name(scatter_x),
+                        scatter_y: get_readable_name(scatter_y),
+                        size_col: get_readable_name(scatter_size) if scatter_size != "None" else None,
+                        target_col: 'Class'
+                    },
+                    color_discrete_map={
+                        positive_class: '#28a745',
+                        negative_class: '#dc3545'
+                    },
+                    opacity=0.6
+                )
+                
+                st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+                
             
             # Show feature statistics
             st.markdown("**Feature Statistics:**")
