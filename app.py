@@ -721,10 +721,10 @@ def show_data_pipeline():
             color=disp_counts.index,
             color_discrete_map=color_map
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
         # Show preprocessing results
-        st.subheader("2️⃣ Preprocessing Steps")
+        st.subheader("Preprocessing Steps")
         
         col1, col2 = st.columns(2)
         
@@ -735,8 +735,8 @@ def show_data_pipeline():
             
             st.markdown("**Binary Classification:**")
             class_dist = df_encoded['target'].value_counts()
-            st.write(f"- ✅ Confirmed: {class_dist.get(1, 0):,}")
-            st.write(f"- ❌ False Positive: {class_dist.get(0, 0):,}")
+            st.write(f"- Confirmed: {class_dist.get(1, 0):,}")
+            st.write(f"- False Positive: {class_dist.get(0, 0):,}")
         
         with col2:
             st.markdown("**Train/Val/Test Split:**")
@@ -745,7 +745,7 @@ def show_data_pipeline():
             st.metric("Test Set", f"{len(test_df):,} (15%)")
         
         # Feature preview
-        st.subheader("3️⃣ Feature Preview")
+        st.subheader("Feature Preview")
         
         # Dataset-specific key features
         key_features = get_default_features_for_dataset(selected_dataset)
@@ -755,18 +755,18 @@ def show_data_pipeline():
             st.dataframe(df_clean[available + [target_col]].head(10))
         
         # Feature Analysis Section
-        st.subheader("4️⃣ Feature Analysis")
+        st.subheader("Feature Analysis")
         
         # Get key features for the selected dataset (same as model training)
         available_features = [f for f in key_features if f in df_clean.columns]
         
         if not available_features:
-            st.warning("⚠️ No key features available for analysis.")
+            st.warning(" No key features available for analysis.")
             return
         
         # Feature selection interface
-        st.markdown("**🎛️ Select Key Features for Analysis:**")
-        st.info(f"📊 Showing the **{len(available_features)} most important features** for {dataset_info['name']} classification (same as model training).")
+        st.markdown("** Select Key Features for Analysis:**")
+        st.info(f" Showing the **{len(available_features)} most important features** for {dataset_info['name']} classification (same as model training).")
         
         col1, col2, col3 = st.columns(3)
         
@@ -788,44 +788,18 @@ def show_data_pipeline():
             )
         
         with col2:
-            st.markdown("**Scatter Plot Features:**")
-            scatter_x = st.selectbox(
-                "X-axis feature:",
-                options=available_features,
-                index=0,
-                format_func=get_readable_name,
-                help="Choose the key feature for the X-axis of the scatter plot"
-            )
-            scatter_y = st.selectbox(
-                "Y-axis feature:",
-                options=[f for f in available_features if f != scatter_x],
+            st.markdown("**Box Plot Features:**")
+            box_feature2 = st.selectbox(
+                "Second feature for box plot:",
+                options=[f for f in available_features if f != box_feature1],
                 index=1 if len(available_features) > 1 else 0,
                 format_func=get_readable_name,
-                help="Choose the key feature for the Y-axis of the scatter plot"
-            )
-        
-        with col3:
-            st.markdown("**Scatter Plot Options:**")
-            scatter_size = st.selectbox(
-                "Size feature (optional):",
-                options=["None"] + [f for f in available_features if f not in [scatter_x, scatter_y]],
-                index=0,
-                format_func=lambda x: "None" if x == "None" else get_readable_name(x),
-                help="Choose a key feature to control the size of points in the scatter plot"
-            )
-            
-            sample_size = st.slider(
-                "Sample size for scatter plot:",
-                min_value=100,
-                max_value=min(2000, len(df_clean)),
-                value=min(1000, len(df_clean)),
-                step=100,
-                help="Number of points to show in the scatter plot (for performance)"
+                help="Choose which key feature to analyze in the second box plot"
             )
         
         # Feature distributions by class
         if box_feature1 and box_feature2:
-            st.markdown("**📊 Feature Distribution Analysis:**")
+            st.markdown("** Feature Distribution Analysis:**")
             col1, col2 = st.columns(2)
             
             with col1:
@@ -842,7 +816,7 @@ def show_data_pipeline():
                         negative_class: '#dc3545'
                     }
                 )
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
             
             with col2:
                 # Box plot for second selected feature
@@ -858,12 +832,51 @@ def show_data_pipeline():
                         negative_class: '#dc3545'
                     }
                 )
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
         # Scatter plot with user-selected features and overlay controls
+        st.markdown("**Feature Relationship Analysis:**")
+        
+        # Scatter plot controls
+        col_controls1, col_controls2, col_controls3 = st.columns(3)
+        
+        with col_controls1:
+            scatter_x = st.selectbox(
+                "X-axis feature:",
+                options=available_features,
+                index=0,
+                format_func=get_readable_name,
+                help="Choose the key feature for the X-axis of the scatter plot"
+            )
+        
+        with col_controls2:
+            scatter_y = st.selectbox(
+                "Y-axis feature:",
+                options=[f for f in available_features if f != scatter_x],
+                index=1 if len(available_features) > 1 else 0,
+                format_func=get_readable_name,
+                help="Choose the key feature for the Y-axis of the scatter plot"
+            )
+        
+        with col_controls3:
+            scatter_size = st.selectbox(
+                "Size feature (optional):",
+                options=["None"] + [f for f in available_features if f not in [scatter_x, scatter_y]],
+                index=0,
+                format_func=lambda x: "None" if x == "None" else get_readable_name(x),
+                help="Choose a key feature to control the size of points in the scatter plot"
+            )
+        
+        sample_size = st.slider(
+            "Sample size for scatter plot:",
+            min_value=100,
+            max_value=min(2000, len(df_clean)),
+            value=min(1000, len(df_clean)),
+            step=100,
+            help="Number of points to show in the scatter plot (for performance)"
+        )
+        
         if scatter_x and scatter_y:
-            st.markdown("**Feature Relationship Analysis:**")
-            
             # Create a container for the scatter plot with overlay controls
             scatter_container = st.container()
             
@@ -922,7 +935,7 @@ def show_data_pipeline():
                         sample_count=len(scatter_data)
                     ), unsafe_allow_html=True)
                     
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
                 
                 with col_controls:
                     st.markdown("**Quick Controls:**")
@@ -1032,13 +1045,13 @@ def show_model_training():
         st.session_state['selected_features'] = selected_features
         
         if not selected_features:
-            st.warning("⚠️ Please select at least one feature for training.")
+            st.warning(" Please select at least one feature for training.")
             return
     
     with col2:
         st.markdown("**Quick Selection:**")
         
-        if st.button("🎯 Use All Features", help="Select all available features"):
+        if st.button(" Use All Features", help="Select all available features"):
             st.session_state['selected_features'] = available_features
             st.rerun()
         
@@ -1067,12 +1080,12 @@ def show_model_training():
     
     st.markdown("---")
     
-    if st.button("▶️ Train Model", type="primary"):
+    if st.button(" Train Model", type="primary"):
         # Get selected features from session state
         selected_features = st.session_state.get('selected_features', default_features)
         
         if not selected_features:
-            st.error("❌ Please select at least one feature for training.")
+            st.error(" Please select at least one feature for training.")
             return
         
         # Run full pipeline with selected features
@@ -1087,10 +1100,10 @@ def show_model_training():
         st.session_state['results'] = results
         
         # Show results
-        st.success("✅ Model training complete!")
+        st.success(" Model training complete!")
         
         # Metrics
-        st.subheader("📊 Model Performance")
+        st.subheader(" Model Performance")
         
         metrics = results['metrics']['test']
         
@@ -1107,7 +1120,7 @@ def show_model_training():
             st.metric("ROC-AUC", f"{metrics['roc_auc']:.3f}")
         
         # Confusion matrix
-        st.subheader("🎯 Confusion Matrix")
+        st.subheader(" Confusion Matrix")
         
         cm = results['confusion_matrix']
         
@@ -1125,10 +1138,10 @@ def show_model_training():
             xaxis_title="Predicted",
             yaxis_title="Actual"
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
         # Feature importance
-        st.subheader("📈 Feature Importance")
+        st.subheader(" Feature Importance")
         
         model = results['model']
         features = results['features']
@@ -1148,66 +1161,11 @@ def show_model_training():
             title=f"Feature Importance for {dataset_info['name']} Classification",
             hover_data=['Technical Name']
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
-        # ROC and PR Curves
-        st.subheader("📊 Model Performance Curves")
-        
-        from sklearn.metrics import roc_curve, precision_recall_curve, auc
-        
-        y_test = results['predictions']['y_test']
-        y_pred_proba = results['predictions']['y_pred_proba']
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            # ROC Curve
-            fpr, tpr, _ = roc_curve(y_test, y_pred_proba)
-            roc_auc = auc(fpr, tpr)
-            
-            fig = go.Figure()
-            fig.add_trace(go.Scatter(
-                x=fpr, y=tpr,
-                mode='lines',
-                name=f'ROC Curve (AUC = {roc_auc:.3f})',
-                line=dict(color='blue', width=2)
-            ))
-            fig.add_trace(go.Scatter(
-                x=[0, 1], y=[0, 1],
-                mode='lines',
-                name='Random Classifier',
-                line=dict(color='gray', width=1, dash='dash')
-            ))
-            fig.update_layout(
-                title="ROC Curve",
-                xaxis_title="False Positive Rate",
-                yaxis_title="True Positive Rate",
-                showlegend=True
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        
-        with col2:
-            # Precision-Recall Curve
-            precision, recall, _ = precision_recall_curve(y_test, y_pred_proba)
-            pr_auc = auc(recall, precision)
-            
-            fig = go.Figure()
-            fig.add_trace(go.Scatter(
-                x=recall, y=precision,
-                mode='lines',
-                name=f'PR Curve (AUC = {pr_auc:.3f})',
-                line=dict(color='green', width=2)
-            ))
-            fig.update_layout(
-                title="Precision-Recall Curve",
-                xaxis_title="Recall",
-                yaxis_title="Precision",
-                showlegend=True
-            )
-            st.plotly_chart(fig, use_container_width=True)
         
         # Prediction confidence distribution
-        st.subheader("📈 Prediction Confidence Distribution")
+        st.subheader(" Prediction Confidence Distribution")
         
         # Create histogram of prediction probabilities by true class
         y_pred = results['predictions']['y_pred']
@@ -1261,7 +1219,7 @@ def show_model_training():
             barmode='overlay',
             showlegend=True
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
         st.info("""
         **Interpretation:**
@@ -1288,7 +1246,7 @@ def show_model_training():
             st.write(f"Accuracy: {results['metrics']['test']['accuracy']:.3f}")
             st.write(f"F1 Score: {results['metrics']['test']['f1']:.3f}")
         
-        st.info("🎉 Model is trained and saved! You can now make predictions.")
+        st.info(" Model is trained and saved! You can now make predictions.")
 
 
 def show_model_intelligence():
@@ -1577,17 +1535,17 @@ def show_predictions():
     # Load model
     try:
         model_data = load_trained_model(str(model_path))
-        st.success("✅ Model loaded successfully!")
+        st.success(" Model loaded successfully!")
     except Exception as e:
-        st.error(f"❌ Error loading model: {e}")
+        st.error(f" Error loading model: {e}")
         return
     
-    st.subheader("🎛️ Enter Candidate Parameters")
+    st.subheader(" Enter Candidate Parameters")
     
     # Get the features used by the trained model
     model_features = model_data.get('features', [])
     if not model_features:
-        st.error("❌ Model features not found. Please retrain the model.")
+        st.error(" Model features not found. Please retrain the model.")
         return
     
     # Create dynamic input fields based on model features
@@ -1682,7 +1640,7 @@ def show_predictions():
                 help="Amount of stellar energy received. 1.0 = same as Earth"
             )
     
-    if st.button("🚀 Classify Candidate", type="primary"):
+    if st.button(" Classify Candidate", type="primary"):
         # Prepare features dictionary with the exact feature names from the model
         features = {feat: user_inputs.get(feat, 0.0) for feat in model_features}
         
@@ -1690,12 +1648,12 @@ def show_predictions():
         prediction, probability = predict_single(model_data, features)
         
         # Show result
-        st.subheader("🎯 Prediction Result")
+        st.subheader(" Prediction Result")
         
         if prediction == 1:
             st.markdown(f"""
             <div class="success-box">
-                <h2 style="color: #28a745;">✅ CONFIRMED EXOPLANET</h2>
+                <h2 style="color: #28a745;"> CONFIRMED EXOPLANET</h2>
                 <p style="font-size: 20px;">Confidence: <strong>{probability*100:.1f}%</strong></p>
                 <p>This candidate shows strong characteristics of a confirmed exoplanet!</p>
             </div>
@@ -1703,14 +1661,14 @@ def show_predictions():
         else:
             st.markdown(f"""
             <div style="background-color: #f8d7da; padding: 20px; border-radius: 10px; border: 2px solid #dc3545;">
-                <h2 style="color: #dc3545;">❌ FALSE POSITIVE</h2>
+                <h2 style="color: #dc3545;"> FALSE POSITIVE</h2>
                 <p style="font-size: 20px;">Confidence: <strong>{(1-probability)*100:.1f}%</strong></p>
                 <p>This candidate is likely a false positive or stellar noise.</p>
             </div>
             """, unsafe_allow_html=True)
         
         # Show confidence bar
-        st.subheader("📊 Confidence Score")
+        st.subheader(" Confidence Score")
         
         fig = go.Figure(go.Indicator(
             mode="gauge+number",
@@ -1732,7 +1690,7 @@ def show_predictions():
             }
         ))
         fig.update_layout(height=300)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
 
 
 if __name__ == "__main__":
