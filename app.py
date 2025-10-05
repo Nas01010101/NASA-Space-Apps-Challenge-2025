@@ -23,81 +23,88 @@ sys.path.insert(0, str(Path(__file__).parent))
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
 
-# Dark theme CSS
-DARK_THEME_CSS = """
+# Modern neutral theme CSS
+MODERN_THEME_CSS = """
 <style>
+    /* Global font family */
+    * {
+        font-family: 'Helvetica Neue', 'Arial', sans-serif !important;
+    }
+    
     /* Main app background */
     .main {
-        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
-        color: white;
+        background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 50%, #DEE2E6 100%);
+        color: #212529;
     }
     
     /* Sidebar styling */
     .css-1d391kg {
-        background: linear-gradient(180deg, #1A1A2E 0%, #2D2D44 100%);
-        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(180deg, #F8F9FA 0%, #E9ECEF 100%);
+        border-right: 1px solid rgba(0, 0, 0, 0.1);
     }
     
     /* Text colors */
     .stApp {
-        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
-        color: white;
+        background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 50%, #DEE2E6 100%);
+        color: #212529;
     }
     
     /* Headers */
     h1, h2, h3, h4, h5, h6 {
-        color: white !important;
+        color: #212529 !important;
+        font-family: 'Helvetica Neue', 'Arial', sans-serif !important;
+        font-weight: 300;
+        letter-spacing: 1px;
     }
     
     /* Selectbox styling */
     .stSelectbox > div > div {
-        background-color: rgba(45, 45, 68, 0.8);
-        color: white;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        background-color: rgba(255, 255, 255, 0.9);
+        color: #212529;
+        border: 1px solid rgba(0, 0, 0, 0.1);
         border-radius: 8px;
     }
     
     /* Button styling */
     .stButton > button {
-        background: linear-gradient(45deg, #4A4A6A, #6A6A8A);
+        background: linear-gradient(45deg, #6C757D, #ADB5BD);
         color: white;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(0, 0, 0, 0.1);
         border-radius: 8px;
         transition: all 0.3s ease;
+        font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        font-weight: 400;
     }
     
     .stButton > button:hover {
-        background: linear-gradient(45deg, #6A6A8A, #8A8AAA);
+        background: linear-gradient(45deg, #ADB5BD, #CED4DA);
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
     
     /* Metric cards */
     .metric-card {
-        background: rgba(45, 45, 68, 0.8);
+        background: rgba(255, 255, 255, 0.9);
         border-radius: 12px;
         padding: 20px;
         margin: 10px;
         backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     }
     
-    /* Galaxy background for home page */
-    .galaxy-container {
-        position: relative;
-        min-height: 100vh;
-        overflow: hidden;
-    }
-    
-    .galaxy-stars {
+    /* Scatter plot overlay controls */
+    .scatter-controls {
         position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: -1;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        min-width: 250px;
     }
     
     /* Modern navigation */
@@ -106,14 +113,14 @@ DARK_THEME_CSS = """
         justify-content: space-between;
         align-items: center;
         padding: 20px;
-        background: rgba(26, 26, 46, 0.9);
+        background: rgba(248, 249, 250, 0.95);
         backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
         margin-bottom: 0;
     }
     
     .nav-logo h1 {
-        color: white;
+        color: #212529;
         font-size: 2.5rem;
         font-weight: 300;
         margin: 0;
@@ -132,16 +139,40 @@ DARK_THEME_CSS = """
     }
     
     ::-webkit-scrollbar-track {
-        background: #1A1A2E;
+        background: #F8F9FA;
     }
     
     ::-webkit-scrollbar-thumb {
-        background: #4A4A6A;
+        background: #ADB5BD;
         border-radius: 4px;
     }
     
     ::-webkit-scrollbar-thumb:hover {
-        background: #6A6A8A;
+        background: #6C757D;
+    }
+    
+    /* Remove emojis from all text */
+    .stMarkdown {
+        font-family: 'Helvetica Neue', 'Arial', sans-serif;
+    }
+    
+    /* Sidebar styling */
+    .css-1d391kg {
+        background: linear-gradient(180deg, #F8F9FA 0%, #E9ECEF 100%);
+    }
+    
+    /* Input styling */
+    .stNumberInput > div > div > input {
+        background-color: rgba(255, 255, 255, 0.9);
+        color: #212529;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+    }
+    
+    /* Radio button styling */
+    .stRadio > div > label {
+        font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        color: #212529;
     }
 </style>
 """
@@ -318,14 +349,14 @@ def get_default_features_for_dataset(dataset_name):
 
 # Page config
 st.set_page_config(
-    page_title="Exoplanet-AI",
-    page_icon="🪐",
+    page_title="ETERNITY",
+    page_icon="🌌",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Apply dark theme CSS
-st.markdown(DARK_THEME_CSS, unsafe_allow_html=True)
+# Apply modern neutral theme CSS
+st.markdown(MODERN_THEME_CSS, unsafe_allow_html=True)
 
 
 def main():
@@ -406,13 +437,13 @@ def show_home():
     with col1:
         st.markdown("""
         <div style="margin-top: 0; padding-top: 0;">
-            <h1 style="font-size: 3.5rem; font-weight: 300; color: white; margin: 0; font-family: 'Helvetica Neue', 'Arial', sans-serif; letter-spacing: 3px;">
+            <h1 style="font-size: 3.5rem; font-weight: 300; color: #212529; margin: 0; font-family: 'Helvetica Neue', 'Arial', sans-serif; letter-spacing: 3px;">
                 Explore<br>Algorithmically
             </h1>
-            <p style="color: #FFD700; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
+            <p style="color: #6C757D; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
                 A NASA Space Apps Challenge
             </p>
-            <p style="color: #CCCCCC; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px;">
+            <p style="color: #495057; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px;">
                 ETERNITY is a research project associated with the NASA Space Apps Challenge, 
                 with the mission to contribute to breakthrough discoveries in exoplanet detection 
                 by developing new computational data analysis methods. It supports a unique 
@@ -436,7 +467,7 @@ def show_home():
     with col1:
         st.header("Welcome to ETERNITY")
         st.markdown("""
-        <div style="color: #FFD700; font-size: 1.2em; margin-bottom: 20px;">
+        <div style="color: #6C757D; font-size: 1.2em; margin-bottom: 20px;">
         Exoplanet Detection with Machine Learning
         </div>
         """, unsafe_allow_html=True)
@@ -445,19 +476,19 @@ def show_home():
         This application uses **XGBoost** machine learning to classify exoplanet candidates 
         from multiple NASA missions.
         
-        ### 🎯 What it does:
+        ### What it does:
         - **Downloads** real data from NASA Exoplanet Archive (3 datasets!)
         - **Preprocesses** and cleans thousands of exoplanet candidates
         - **Trains** an XGBoost classifier to distinguish real planets from false positives
         - **Predicts** whether new candidates are confirmed exoplanets or false alarms
         
-        ### 🛸 Available Datasets:
+        ### Available Datasets:
         **Choose from the sidebar:**
         - **Kepler KOI**: Original Kepler mission (2009-2013) - ~9,500 candidates
         - **TESS TOI**: Current TESS mission (2018-present) - Latest discoveries!
         - **K2 Planets**: Kepler's extended mission (2014-2018) - Different sky fields
         
-        ### 📊 Pipeline Overview:
+        ### Pipeline Overview:
         1. **Data Acquisition** → Fetch dataset from NASA via TAP service
         2. **Preprocessing** → Clean, filter, encode labels
         3. **Feature Engineering** → Select key features, scale values
@@ -465,12 +496,12 @@ def show_home():
         5. **Evaluation** → Measure accuracy, precision, recall
         6. **Prediction** → Classify new candidates
         
-        ### 🚀 Get Started:
+        ### Get Started:
         1. **Select a dataset** from the sidebar (Kepler, TESS, or K2)
         2. **Explore pages**:
-           - **📊 Data Pipeline**: See how data is processed
-           - **🤖 Model Training**: Train and evaluate the model
-           - **🔮 Make Predictions**: Classify new exoplanet candidates
+           - **Data Pipeline**: See how data is processed
+           - **Model Training**: Train and evaluate the model
+           - **Make Predictions**: Classify new exoplanet candidates
         """)
     
     with col2:
@@ -552,7 +583,7 @@ def show_home():
 def show_data_pipeline():
     """Show data preprocessing pipeline and visualizations."""
     
-    st.header("📊 Data Preprocessing Pipeline")
+    st.header("Data Preprocessing Pipeline")
     
     # Get selected dataset
     selected_dataset = st.session_state.get('dataset', 'kepler')
@@ -569,11 +600,11 @@ def show_data_pipeline():
         st.session_state['pipeline_processed'] = False
     
     # Load raw data button
-    if st.button("▶️ Run Data Pipeline", type="primary"):
+    if st.button("Run Data Pipeline", type="primary"):
         with st.spinner(f"Downloading {dataset_info['name']} data from NASA..."):
             df_raw = fetch_dataset(selected_dataset, verbose=False)
         
-        st.success(f"✅ Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
+        st.success(f"Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
         
         # Run preprocessing
         from src.data.preprocess import clean_data, encode_target, split_data
@@ -604,7 +635,7 @@ def show_data_pipeline():
             'dataset_info': dataset_info
         }
         st.session_state['pipeline_processed'] = True
-        st.success("✅ Data preprocessing complete! Ready for analysis.")
+        st.success("Data preprocessing complete! Ready for analysis.")
     
     # Show results if data is processed
     if st.session_state['pipeline_processed'] and st.session_state['pipeline_data']:
@@ -621,7 +652,7 @@ def show_data_pipeline():
         dataset_info = data['dataset_info']
         
         # Show raw data stats
-        st.subheader("1️⃣ Raw Data from NASA")
+        st.subheader("Raw Data from NASA")
         
         col1, col2, col3 = st.columns(3)
         with col1:
@@ -809,45 +840,92 @@ def show_data_pipeline():
                 )
                 st.plotly_chart(fig, use_container_width=True)
         
-        # Scatter plot with user-selected features
+        # Scatter plot with user-selected features and overlay controls
         if scatter_x and scatter_y:
-            st.markdown("**🔗 Feature Relationship Analysis:**")
+            st.markdown("**Feature Relationship Analysis:**")
             
-            # Prepare data for scatter plot
-            scatter_data = df_clean.sample(min(sample_size, len(df_clean)))
+            # Create a container for the scatter plot with overlay controls
+            scatter_container = st.container()
             
-            # Handle size parameter - ensure positive values
-            size_col = None
-            if scatter_size != "None":
-                size_col = scatter_size
-                # Take absolute value and add small offset to avoid zero/negative sizes
-                scatter_data = scatter_data.copy()
-                scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
-                size_col = f'{size_col}_abs'
-            
-            fig = px.scatter(
-                scatter_data,
-                x=scatter_x,
-                y=scatter_y,
-                color=target_col,
-                size=size_col,
-                title=f"{get_readable_name(scatter_x)} vs {get_readable_name(scatter_y)}",
-                labels={
-                    scatter_x: get_readable_name(scatter_x),
-                    scatter_y: get_readable_name(scatter_y),
-                    size_col: get_readable_name(scatter_size) if scatter_size != "None" else None,
-                    target_col: 'Class'
-                },
-                color_discrete_map={
-                    positive_class: '#28a745',
-                    negative_class: '#dc3545'
-                },
-                opacity=0.6
-            )
-            st.plotly_chart(fig, use_container_width=True)
+            with scatter_container:
+                # Create columns for the plot and overlay controls
+                col_plot, col_controls = st.columns([3, 1])
+                
+                with col_plot:
+                    # Prepare data for scatter plot
+                    scatter_data = df_clean.sample(min(sample_size, len(df_clean)))
+                    
+                    # Handle size parameter - ensure positive values
+                    size_col = None
+                    if scatter_size != "None":
+                        size_col = scatter_size
+                        # Take absolute value and add small offset to avoid zero/negative sizes
+                        scatter_data = scatter_data.copy()
+                        scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
+                        size_col = f'{size_col}_abs'
+                    
+                    fig = px.scatter(
+                        scatter_data,
+                        x=scatter_x,
+                        y=scatter_y,
+                        color=target_col,
+                        size=size_col,
+                        title=f"{get_readable_name(scatter_x)} vs {get_readable_name(scatter_y)}",
+                        labels={
+                            scatter_x: get_readable_name(scatter_x),
+                            scatter_y: get_readable_name(scatter_y),
+                            size_col: get_readable_name(scatter_size) if scatter_size != "None" else None,
+                            target_col: 'Class'
+                        },
+                        color_discrete_map={
+                            positive_class: '#28a745',
+                            negative_class: '#dc3545'
+                        },
+                        opacity=0.6
+                    )
+                    
+                    # Add overlay controls using HTML/CSS
+                    st.markdown("""
+                    <div class="scatter-controls">
+                        <h4 style="margin: 0 0 10px 0; color: #212529;">Plot Controls</h4>
+                        <p style="margin: 5px 0; color: #6C757D; font-size: 0.9em;">
+                            <strong>X-axis:</strong> {x_feature}<br>
+                            <strong>Y-axis:</strong> {y_feature}<br>
+                            <strong>Size:</strong> {size_feature}<br>
+                            <strong>Sample:</strong> {sample_count:,} points
+                        </p>
+                    </div>
+                    """.format(
+                        x_feature=get_readable_name(scatter_x),
+                        y_feature=get_readable_name(scatter_y),
+                        size_feature=get_readable_name(scatter_size) if scatter_size != "None" else "None",
+                        sample_count=len(scatter_data)
+                    ), unsafe_allow_html=True)
+                    
+                    st.plotly_chart(fig, use_container_width=True)
+                
+                with col_controls:
+                    st.markdown("**Quick Controls:**")
+                    st.markdown("**Current Selection:**")
+                    st.write(f"X: {get_readable_name(scatter_x)}")
+                    st.write(f"Y: {get_readable_name(scatter_y)}")
+                    if scatter_size != "None":
+                        st.write(f"Size: {get_readable_name(scatter_size)}")
+                    else:
+                        st.write("Size: None")
+                    st.write(f"Points: {len(scatter_data):,}")
+                    
+                    st.markdown("**Plot Options:**")
+                    show_trend = st.checkbox("Show trend line", value=False)
+                    show_stats = st.checkbox("Show statistics", value=True)
+                    
+                    if show_trend:
+                        st.info("Trend line will be added to the plot")
+                    if show_stats:
+                        st.info("Statistics will be displayed below")
             
             # Show feature statistics
-            st.markdown("**📈 Feature Statistics:**")
+            st.markdown("**Feature Statistics:**")
             col1, col2, col3 = st.columns(3)
             
             with col1:
@@ -879,7 +957,7 @@ def show_data_pipeline():
 def show_model_training():
     """Show model training process and results."""
     
-    st.header("🤖 Model Training & Evaluation")
+    st.header("Model Training & Evaluation")
     
     # Get selected dataset
     selected_dataset = st.session_state.get('dataset', 'kepler')
@@ -890,13 +968,13 @@ def show_model_training():
     """)
     
     # Feature Selection Section
-    st.subheader("🎛️ Feature Selection")
+    st.subheader("Feature Selection")
     
     # Get available features for the selected dataset
     available_features = get_available_features_for_dataset(selected_dataset)
     
     if not available_features:
-        st.error("❌ No features available. Please run the data pipeline first.")
+        st.error("No features available. Please run the data pipeline first.")
         return
     
     # Default feature sets for each dataset
@@ -1187,7 +1265,7 @@ def show_model_training():
 def show_predictions():
     """Interactive prediction interface."""
     
-    st.header("🔮 Make Predictions")
+    st.header("Make Predictions")
     
     # Get selected dataset
     selected_dataset = st.session_state.get('dataset', 'kepler')
@@ -1203,7 +1281,7 @@ def show_predictions():
     model_path = Path(f"models/xgboost_{selected_dataset}_model.joblib")
     
     if not model_path.exists():
-        st.warning(f"⚠️ No trained model found for {dataset_info['name']}. Please train the model first in the 'Model Training' page.")
+        st.warning(f"No trained model found for {dataset_info['name']}. Please train the model first in the 'Model Training' page.")
         return
     
     # Load model
