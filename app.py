@@ -24,8 +24,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 try:
     import lightkurve as lk
     LIGHTKURVE_AVAILABLE = True
-except ImportError:
+except (ImportError, ModuleNotFoundError) as e:
     LIGHTKURVE_AVAILABLE = False
+    print(f"Lightkurve not available: {e}")
 
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
@@ -44,7 +45,8 @@ def fetch_light_curve(star_id, mission='kepler', quarter=None, sector=None):
         Light curve data or None if not found
     """
     if not LIGHTKURVE_AVAILABLE:
-        return None
+        # Create a demo light curve when lightkurve is not available
+        return create_demo_light_curve(star_id, mission)
     
     try:
         if mission.lower() == 'kepler':
@@ -74,12 +76,56 @@ def fetch_light_curve(star_id, mission='kepler', quarter=None, sector=None):
     
     return None
 
+def create_demo_light_curve(star_id, mission):
+    """
+    Create a demo light curve when lightkurve is not available.
+    This simulates a realistic exoplanet transit light curve.
+    """
+    import pandas as pd
+    import numpy as np
+    
+    # Create time array (30 days of observations)
+    time = np.linspace(0, 30, 1000)
+    
+    # Create a realistic light curve with transit dips
+    flux = np.ones_like(time)
+    
+    # Add some noise
+    noise = np.random.normal(0, 0.001, len(time))
+    flux += noise
+    
+    # Add transit dips (simulate planet transits)
+    transit_period = 3.5  # days
+    transit_duration = 0.1  # days
+    transit_depth = 0.01  # 1% dip
+    
+    for i in range(8):  # Add 8 transits
+        transit_time = i * transit_period
+        transit_mask = (time >= transit_time) & (time <= transit_time + transit_duration)
+        flux[transit_mask] -= transit_depth
+    
+    # Add some stellar variability
+    stellar_variability = 0.002 * np.sin(2 * np.pi * time / 5)
+    flux += stellar_variability
+    
+    # Create a simple DataFrame that mimics lightkurve format
+    df = pd.DataFrame({
+        'time': time,
+        'flux': flux
+    })
+    df.set_index('time', inplace=True)
+    
+    # Add a note that this is demo data
+    df.attrs = {'demo': True, 'star_id': star_id, 'mission': mission}
+    
+    return df
+
 def plot_light_curve(lc, title="Light Curve"):
     """
     Create a plotly figure for light curve data.
     
     Args:
-        lc: Light curve object from lightkurve
+        lc: Light curve object from lightkurve or demo DataFrame
         title: Title for the plot
     
     Returns:
@@ -88,8 +134,16 @@ def plot_light_curve(lc, title="Light Curve"):
     if lc is None:
         return None
     
-    # Convert to pandas for easier handling
-    df = lc.to_pandas()
+    # Handle both lightkurve objects and demo DataFrames
+    if hasattr(lc, 'to_pandas'):
+        # Real lightkurve object
+        df = lc.to_pandas()
+    else:
+        # Demo DataFrame
+        df = lc
+    
+    # Check if this is demo data
+    is_demo = getattr(df, 'attrs', {}).get('demo', False)
     
     fig = go.Figure()
     
@@ -100,11 +154,16 @@ def plot_light_curve(lc, title="Light Curve"):
         mode='lines',
         name='Flux',
         line=dict(color='blue', width=1),
-        hovertemplate='Time: %{x}<br>Flux: %{y}<extra></extra>'
+        hovertemplate='Time: %{x:.2f}<br>Flux: %{y:.6f}<extra></extra>'
     ))
     
+    # Add title with demo indicator
+    plot_title = title
+    if is_demo:
+        plot_title += " (Demo Data)"
+    
     fig.update_layout(
-        title=title,
+        title=plot_title,
         xaxis_title='Time (days)',
         yaxis_title='Relative Flux',
         height=400,
@@ -1086,7 +1145,8 @@ def show_data_pipeline():
         st.subheader("Light Curve Analysis")
         
         if not LIGHTKURVE_AVAILABLE:
-            st.warning("Lightkurve library not installed. Install with: pip install lightkurve")
+            st.info("🔬 **Demo Mode**: Lightkurve library not available. Showing simulated light curves for demonstration purposes.")
+            st.markdown("To access real NASA light curve data, install lightkurve: `pip install lightkurve`")
         else:
             st.markdown("Enter a star ID to view its light curve data:")
             
@@ -1113,7 +1173,13 @@ def show_data_pipeline():
                         lc = fetch_light_curve(star_id, mission=mission)
                         
                         if lc is not None:
-                            st.success(f"Light curve found for {mission.upper()} star {star_id}")
+                            # Check if this is demo data
+                            is_demo = getattr(lc, 'attrs', {}).get('demo', False)
+                            
+                            if is_demo:
+                                st.success(f"📊 Demo light curve generated for {mission.upper()} star {star_id}")
+                            else:
+                                st.success(f"Light curve found for {mission.upper()} star {star_id}")
                             
                             # Create and display the plot
                             fig = plot_light_curve(lc, title=f"Light Curve - {mission.upper()} {star_id}")
@@ -1121,7 +1187,11 @@ def show_data_pipeline():
                                 st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
                             
                             # Show light curve statistics
-                            df = lc.to_pandas()
+                            if hasattr(lc, 'to_pandas'):
+                                df = lc.to_pandas()
+                            else:
+                                df = lc
+                                
                             col1, col2, col3 = st.columns(3)
                             
                             with col1:
