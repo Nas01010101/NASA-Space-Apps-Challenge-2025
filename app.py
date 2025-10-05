@@ -1156,21 +1156,30 @@ def show_data_pipeline():
                     key=f"scatter_plot_{selected_dataset}"
                 )
                 
-                # Add interactive light curve selection
+                # Add interactive light curve selection (KOI only)
                 st.markdown("---")
                 st.subheader("Interactive Light Curve Analysis")
-                st.info("Select a star from the scatter plot data above to view its light curve")
+                
+                if selected_dataset == 'kepler':
+                    st.info("Select a star from the scatter plot data above to view its light curve")
+                else:
+                    st.warning("⚠️ **Light curve analysis is only available for the Kepler (KOI) dataset.**")
+                    st.info("Switch to the Kepler dataset in the sidebar to access light curve functionality.")
+                    return
                 
                 # Add information about data sources
                 with st.expander("📡 About Light Curve Data Sources"):
                     st.markdown("""
-                    **Light curve data comes from NASA's space telescope missions:**
+                    **Light curve data comes from NASA's Kepler Mission:**
                     
                     - **Kepler Mission** (2009-2018): KIC IDs (e.g., 10215422)
-                    - **TESS Mission** (2018-present): TIC IDs (e.g., 123456789) 
-                    - **K2 Mission** (2014-2018): EPIC IDs (e.g., 201367065)
+                    - **Data Source**: NASA's MAST (Mikulski Archive for Space Telescopes) archive
+                    - **Mission**: Kepler Space Telescope observations
+                    - **Star IDs**: KIC (Kepler Input Catalog) numbers
                     
-                    Data is accessed through NASA's MAST (Mikulski Archive for Space Telescopes) archive.
+                    **Note**: Light curve analysis is only available for the Kepler (KOI) dataset.
+                    TESS and K2 datasets do not support light curve functionality.
+                    
                     If real data is unavailable, demo light curves are generated for demonstration.
                     """)
                 
@@ -1223,43 +1232,48 @@ def show_data_pipeline():
                             )
                         
                         if star_id_input:
-                            st.info(f"Selected: {selected_dataset.upper()} star {star_id_input}")
+                            st.info(f"Selected: Kepler star {star_id_input}")
                             
-                            # Fetch and display light curve
-                            with st.spinner("Fetching light curve data..."):
+                            # Fetch and display light curve (Kepler only)
+                            with st.spinner("Fetching Kepler light curve data..."):
                                 try:
-                                    lc = fetch_light_curve(star_id_input, mission=selected_dataset)
+                                    lc = fetch_light_curve(star_id_input, mission='kepler')
                                     
                                     if lc is not None:
                                         # Check if this is demo data
                                         is_demo = getattr(lc, 'attrs', {}).get('demo', False)
                                         
                                         if is_demo:
-                                            st.success(f"Demo light curve generated for {selected_dataset.upper()} star {star_id_input}")
+                                            st.success(f"Demo light curve generated for Kepler star {star_id_input}")
                                         else:
-                                            st.success(f"Light curve found for {selected_dataset.upper()} star {star_id_input}")
+                                            st.success(f"Kepler light curve found for star {star_id_input}")
                                         
                                         # Create and display the plot
-                                        fig_lc = plot_light_curve(lc, title=f"Light Curve - {selected_dataset.upper()} {star_id_input}")
+                                        fig_lc = plot_light_curve(lc, title=f"Kepler Light Curve - {star_id_input}")
                                         if fig_lc:
                                             st.plotly_chart(fig_lc, use_container_width=True, config={'displayModeBar': False})
                                     else:
-                                        st.error(f"No light curve found for {selected_dataset.upper()} star {star_id_input}")
+                                        st.error(f"No Kepler light curve found for star {star_id_input}")
                                 except Exception as e:
-                                    st.error(f"Error fetching light curve: {str(e)}")
-                                    st.info("This might be due to network issues or the star ID not being found in the archive.")
+                                    st.error(f"Error fetching Kepler light curve: {str(e)}")
+                                    st.info("This might be due to network issues or the KIC ID not being found in the Kepler archive.")
                     else:
                         st.warning("No valid planet ID column found in the scatter plot data")
                 
                 with col2:
                     st.markdown("**Instructions:**")
-                    st.markdown("1. Look at the scatter plot above")
-                    st.markdown("2. Note the planet IDs in hover data")
-                    st.markdown("3. Enter a planet ID below")
-                    st.markdown("4. View its light curve")
+                    st.markdown("1. Look at the Kepler scatter plot above")
+                    st.markdown("2. Note the KIC IDs in hover data")
+                    st.markdown("3. Select a KIC ID from dropdown")
+                    st.markdown("4. View its Kepler light curve")
+                    
+                    st.markdown("**Kepler Dataset Only**")
+                    st.markdown("• Light curves only work with Kepler data")
+                    st.markdown("• Uses KIC (Kepler Input Catalog) IDs")
+                    st.markdown("• Data from NASA's Kepler Mission")
                     
                     if planet_id_col and len(example_ids) > 0:
-                        st.markdown("**Example IDs:**")
+                        st.markdown("**Example KIC IDs:**")
                         for i, example_id in enumerate(example_ids[:5]):
                             st.markdown(f"• {example_id}")
             
