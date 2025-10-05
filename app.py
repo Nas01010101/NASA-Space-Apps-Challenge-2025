@@ -432,21 +432,7 @@ def show_home():
     create_modern_navigation()
     
     # Main content layout with planet cluster
-    col1, col2 = st.columns([1, 1])
-    
-    with col1:
-        st.markdown("""
-        <div style="margin-top: 0; padding-top: 0;">
-            <p style="color: #FFD700; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
-                A NASA Space Apps Challenge
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    with col2:
-        # Create and display planet cluster
-        planet_fig = create_planet_cluster()
-        st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
+    col1, col2 = st.columns([1, 2])
     
     # Main content with modern styling
     st.markdown("""
@@ -497,7 +483,7 @@ def show_home():
     with col2:
         # Create and display planet cluster
         planet_fig = create_planet_cluster()
-        st.plotly_chart(planet_fig, use_container_width=True, key="planet_home_2")
+        st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
     
     # Feature Definitions
     st.header("Key Features Used")
