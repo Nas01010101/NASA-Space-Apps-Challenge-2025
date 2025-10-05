@@ -23,6 +23,27 @@ sys.path.insert(0, str(Path(__file__).parent))
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
 
+# Helper function to reduce code duplication
+def load_and_preprocess_data(dataset_name, verbose=False):
+    """Load and preprocess data for a given dataset."""
+    from src.data.preprocess import clean_data, encode_target, split_data
+    
+    df_raw = fetch_dataset(dataset_name, verbose=verbose)
+    dataset_info = get_dataset_info(dataset_name)
+    
+    target_col = dataset_info['disposition_col']
+    positive_class = dataset_info['positive_class']
+    negative_class = dataset_info['negative_class']
+    
+    df_clean = clean_data(df_raw, target_col=target_col, 
+                         positive_class=positive_class,
+                         negative_class=negative_class, 
+                         verbose=verbose)
+    df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
+    train_df, val_df, test_df = split_data(df_encoded, verbose=verbose)
+    
+    return df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info
+
 # Dark aesthetic theme CSS
 DARK_THEME_CSS = """
 <style>
@@ -615,25 +636,10 @@ def show_data_pipeline():
     
     # Load raw data button
     if st.button("Run Data Pipeline", type="primary"):
-        with st.spinner(f"Downloading {dataset_info['name']} data from NASA..."):
-            df_raw = fetch_dataset(selected_dataset, verbose=False)
+        with st.spinner(f"Downloading and preprocessing {dataset_info['name']} data..."):
+            df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(selected_dataset, verbose=False)
         
         st.success(f"Downloaded {len(df_raw):,} records with {len(df_raw.columns)} columns")
-        
-        # Run preprocessing
-        from src.data.preprocess import clean_data, encode_target, split_data
-        
-        with st.spinner("Cleaning data..."):
-            target_col = dataset_info['disposition_col']
-            positive_class = dataset_info['positive_class']
-            negative_class = dataset_info['negative_class']
-            
-            df_clean = clean_data(df_raw, target_col=target_col, 
-                                 positive_class=positive_class,
-                                 negative_class=negative_class, 
-                                 verbose=False)
-            df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
-            train_df, val_df, test_df = split_data(df_encoded, verbose=False)
         
         # Store processed data in session state
         st.session_state['pipeline_data'] = {
@@ -1313,19 +1319,7 @@ def show_model_intelligence():
         features = model_data['features']
         
         # Load some data for analysis
-        df_raw = fetch_dataset(selected_dataset, verbose=False)
-        from src.data.preprocess import clean_data, encode_target, split_data
-        
-        target_col = dataset_info['disposition_col']
-        positive_class = dataset_info['positive_class']
-        negative_class = dataset_info['negative_class']
-        
-        df_clean = clean_data(df_raw, target_col=target_col, 
-                             positive_class=positive_class,
-                             negative_class=negative_class, 
-                             verbose=False)
-        df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
-        train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(selected_dataset, verbose=False)
         
     except Exception as e:
         st.error(f"Error loading model: {str(e)}")
@@ -1518,19 +1512,7 @@ def show_interactive_model_explorer(model, scaler, features, dataset_info):
     
     # Get training data for ranges
     try:
-        df_raw = fetch_dataset(dataset_info['name'].lower(), verbose=False)
-        from src.data.preprocess import clean_data, encode_target, split_data
-        
-        target_col = dataset_info['disposition_col']
-        positive_class = dataset_info['positive_class']
-        negative_class = dataset_info['negative_class']
-        
-        df_clean = clean_data(df_raw, target_col=target_col, 
-                             positive_class=positive_class,
-                             negative_class=negative_class, 
-                             verbose=False)
-        df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
-        train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        df_raw, df_clean, df_encoded, train_df, val_df, test_df, dataset_info = load_and_preprocess_data(dataset_info['name'].lower(), verbose=False)
         
         for i, feature in enumerate(features):
             with cols[i % 3]:

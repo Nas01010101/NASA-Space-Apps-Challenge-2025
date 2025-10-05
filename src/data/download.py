@@ -10,6 +10,23 @@ from pathlib import Path
 from typing import Optional
 import time
 
+def save_and_cache_data(df, output_path, dataset_name, verbose=False):
+    """Helper function to save data and handle caching."""
+    try:
+        # Create output directory if needed
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Save to cache
+        df.to_csv(output_path, index=False)
+        if verbose:
+            print(f"✓ Saved {len(df)} rows to {output_path}")
+        
+        return df
+    
+    except Exception as e:
+        print(f"❌ Error saving {dataset_name} data: {e}")
+        return df
+
 
 def fetch_koi_data(
     output_path: Optional[str] = None,
