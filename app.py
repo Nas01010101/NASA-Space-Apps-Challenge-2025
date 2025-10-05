@@ -655,7 +655,7 @@ def show_home():
     with col1:
         st.markdown("""
         <div style="color: #FFD700; font-size: 1.2em; margin-bottom: 20px;">
-        Exoplanet Detection with Machine Learning
+        A NASA Space Apps Challenge Submission
         </div>
         """, unsafe_allow_html=True)
         
@@ -696,11 +696,37 @@ def show_home():
         planet_fig = create_planet_cluster()
         st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
     
-    # Feature Definitions
-    st.header("Key Features Used")
+    # Key features section moved to data pipeline
+    
+    st.success("""
+    **How it works:** Real exoplanets show specific patterns in these measurements. 
+    False positives (like binary star systems or instrumental noise) have different patterns. 
+    Our XGBoost model learns to distinguish these patterns with 92% accuracy!
+    """)
+    
+    # Close the metric card div
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
+def show_data_pipeline():
+    """Show data preprocessing pipeline and visualizations."""
+    
+    st.header("Data Preprocessing Pipeline")
+    
+    # Get selected dataset
+    selected_dataset = st.session_state.get('dataset', 'kepler')
+    dataset_info = get_dataset_info(selected_dataset)
+    
+    st.markdown(f"""
+    Watch how raw data from **{dataset_info['name']}** transforms into clean, ML-ready format.
+    """)
+    
+    # Key Features Section
+    st.markdown("---")
+    st.subheader("Key Features Used")
     
     st.markdown("""
-    Our model uses **9 key measurements** from NASA's Kepler telescope to classify exoplanets:
+    Our model uses **9 key measurements** from NASA's space telescopes to classify exoplanets:
     """)
     
     col1, col2 = st.columns(2)
@@ -749,28 +775,7 @@ def show_home():
         1.0 = same as Earth receives
         """)
     
-    st.success("""
-    **How it works:** Real exoplanets show specific patterns in these measurements. 
-    False positives (like binary star systems or instrumental noise) have different patterns. 
-    Our XGBoost model learns to distinguish these patterns with 92% accuracy!
-    """)
-    
-    # Close the metric card div
-    st.markdown("</div>", unsafe_allow_html=True)
-
-
-def show_data_pipeline():
-    """Show data preprocessing pipeline and visualizations."""
-    
-    st.header("Data Preprocessing Pipeline")
-    
-    # Get selected dataset
-    selected_dataset = st.session_state.get('dataset', 'kepler')
-    dataset_info = get_dataset_info(selected_dataset)
-    
-    st.markdown(f"""
-    Watch how raw data from **{dataset_info['name']}** transforms into clean, ML-ready format.
-    """)
+    st.markdown("---")
     
     # Initialize session state for data pipeline
     if 'pipeline_data' not in st.session_state:
