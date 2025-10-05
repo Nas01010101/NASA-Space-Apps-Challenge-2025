@@ -752,7 +752,25 @@ def show_data_pipeline():
         available = [f for f in key_features if f in df_clean.columns]
         
         if available and target_col in df_clean.columns:
-            st.dataframe(df_clean[available + [target_col]].head(10))
+            # Add planet ID column if available
+            display_columns = available + [target_col]
+            
+            # Check for planet ID columns for each dataset
+            planet_id_cols = []
+            if selected_dataset == 'kepler':
+                planet_id_cols = ['kepid', 'koi_name']
+            elif selected_dataset == 'tess':
+                planet_id_cols = ['tic_id', 'toi_id']
+            elif selected_dataset == 'k2':
+                planet_id_cols = ['epic_id', 'k2_name']
+            
+            # Add the first available planet ID column
+            for col in planet_id_cols:
+                if col in df_clean.columns:
+                    display_columns = [col] + display_columns
+                    break
+            
+            st.dataframe(df_clean[display_columns].head(10))
         
         # Feature Analysis Section
         st.subheader("Feature Analysis")
@@ -886,6 +904,27 @@ def show_data_pipeline():
                     scatter_data[f'{size_col}_abs'] = abs(scatter_data[size_col]) + 1
                     size_col = f'{size_col}_abs'
                 
+                # Prepare hover data with planet ID
+                hover_data = {}
+                
+                # Add planet ID column to hover data
+                planet_id_cols = []
+                if selected_dataset == 'kepler':
+                    planet_id_cols = ['kepid', 'koi_name']
+                elif selected_dataset == 'tess':
+                    planet_id_cols = ['tic_id', 'toi_id']
+                elif selected_dataset == 'k2':
+                    planet_id_cols = ['epic_id', 'k2_name']
+                
+                # Add the first available planet ID column to hover data
+                for col in planet_id_cols:
+                    if col in scatter_data.columns:
+                        hover_data[col] = True
+                        break
+                
+                # Add target column to hover data
+                hover_data[target_col] = True
+                
                 fig = px.scatter(
                     scatter_data,
                     x=scatter_x,
@@ -903,7 +942,8 @@ def show_data_pipeline():
                         positive_class: '#28a745',
                         negative_class: '#dc3545'
                     },
-                    opacity=0.6
+                    opacity=0.6,
+                    hover_data=hover_data
                 )
                 
                 st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
