@@ -921,8 +921,9 @@ def show_data_pipeline():
                 df_clean_copy = df_clean.copy()
                 df_clean_copy['row_id'] = df_clean_copy.index + 1
                 display_columns = ['row_id'] + display_columns
-            
-            st.dataframe(df_clean[display_columns].head(10))
+                st.dataframe(df_clean_copy[display_columns].head(10))
+            else:
+                st.dataframe(df_clean[display_columns].head(10))
         
         # Feature Analysis Section
         st.subheader("Feature Analysis")
