@@ -758,17 +758,25 @@ def show_data_pipeline():
             # Check for planet ID columns for each dataset
             planet_id_cols = []
             if selected_dataset == 'kepler':
-                planet_id_cols = ['kepid', 'koi_name']
+                planet_id_cols = ['kepid', 'koi_name', 'kepoi_name']
             elif selected_dataset == 'tess':
-                planet_id_cols = ['tic_id', 'toi_id']
+                planet_id_cols = ['tic_id', 'toi_id', 'toi_name']
             elif selected_dataset == 'k2':
-                planet_id_cols = ['epic_id', 'k2_name']
+                planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
             
             # Add the first available planet ID column
+            planet_id_found = False
             for col in planet_id_cols:
                 if col in df_clean.columns:
                     display_columns = [col] + display_columns
+                    planet_id_found = True
                     break
+            
+            # If no specific planet ID found, create a universal row ID
+            if not planet_id_found:
+                df_clean_copy = df_clean.copy()
+                df_clean_copy['row_id'] = df_clean_copy.index + 1
+                display_columns = ['row_id'] + display_columns
             
             st.dataframe(df_clean[display_columns].head(10))
         
@@ -910,17 +918,25 @@ def show_data_pipeline():
                 # Add planet ID column to hover data
                 planet_id_cols = []
                 if selected_dataset == 'kepler':
-                    planet_id_cols = ['kepid', 'koi_name']
+                    planet_id_cols = ['kepid', 'koi_name', 'kepoi_name']
                 elif selected_dataset == 'tess':
-                    planet_id_cols = ['tic_id', 'toi_id']
+                    planet_id_cols = ['tic_id', 'toi_id', 'toi_name']
                 elif selected_dataset == 'k2':
-                    planet_id_cols = ['epic_id', 'k2_name']
+                    planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
                 
                 # Add the first available planet ID column to hover data
+                planet_id_found = False
                 for col in planet_id_cols:
                     if col in scatter_data.columns:
                         hover_data[col] = True
+                        planet_id_found = True
                         break
+                
+                # If no specific planet ID found, create a universal row ID
+                if not planet_id_found:
+                    scatter_data = scatter_data.copy()
+                    scatter_data['row_id'] = scatter_data.index + 1
+                    hover_data['row_id'] = True
                 
                 # Add target column to hover data
                 hover_data[target_col] = True
