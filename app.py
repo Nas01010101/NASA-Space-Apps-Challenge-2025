@@ -14,12 +14,227 @@ import plotly.graph_objects as go
 import plotly.express as px
 from pathlib import Path
 import sys
+import time
+import random
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
+
+# Dark theme CSS
+DARK_THEME_CSS = """
+<style>
+    /* Main app background */
+    .main {
+        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        color: white;
+    }
+    
+    /* Sidebar styling */
+    .css-1d391kg {
+        background: linear-gradient(180deg, #1A1A2E 0%, #2D2D44 100%);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Text colors */
+    .stApp {
+        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        color: white;
+    }
+    
+    /* Headers */
+    h1, h2, h3, h4, h5, h6 {
+        color: white !important;
+    }
+    
+    /* Selectbox styling */
+    .stSelectbox > div > div {
+        background-color: rgba(45, 45, 68, 0.8);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+    }
+    
+    /* Button styling */
+    .stButton > button {
+        background: linear-gradient(45deg, #4A4A6A, #6A6A8A);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .stButton > button:hover {
+        background: linear-gradient(45deg, #6A6A8A, #8A8AAA);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Metric cards */
+    .metric-card {
+        background: rgba(45, 45, 68, 0.8);
+        border-radius: 12px;
+        padding: 20px;
+        margin: 10px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Galaxy background for home page */
+    .galaxy-container {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+    }
+    
+    .galaxy-stars {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: -1;
+    }
+    
+    /* Modern navigation */
+    .modern-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        background: rgba(26, 26, 46, 0.9);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .nav-logo h1 {
+        color: #FFD700;
+        font-size: 2rem;
+        margin: 0;
+        text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+    
+    /* Plotly chart styling */
+    .js-plotly-plot {
+        background: transparent !important;
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: #1A1A2E;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: #4A4A6A;
+        border-radius: 4px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: #6A6A8A;
+    }
+</style>
+"""
+
+def create_interactive_galaxy():
+    """Create an interactive galaxy background for the home page."""
+    # Generate star field with varying intensities
+    n_stars = 2000
+    x = np.random.normal(0, 1, n_stars)
+    y = np.random.normal(0, 1, n_stars)
+    z = np.random.normal(0, 0.5, n_stars)
+    
+    # Create galaxy-like clustering
+    cluster_centers = [(0.5, 0.3), (-0.3, -0.2), (0.1, 0.6), (-0.4, 0.4), (0.3, -0.5)]
+    for cx, cy in cluster_centers:
+        cluster_size = np.random.randint(100, 300)
+        cluster_x = np.random.normal(cx, 0.4, cluster_size)
+        cluster_y = np.random.normal(cy, 0.4, cluster_size)
+        x = np.concatenate([x, cluster_x])
+        y = np.concatenate([y, cluster_y])
+        z = np.concatenate([z, np.random.normal(0, 0.3, cluster_size)])
+    
+    # Add some bright stars
+    bright_stars_x = np.random.normal(0, 0.8, 50)
+    bright_stars_y = np.random.normal(0, 0.8, 50)
+    bright_stars_z = np.random.normal(0, 0.2, 50)
+    
+    x = np.concatenate([x, bright_stars_x])
+    y = np.concatenate([y, bright_stars_y])
+    z = np.concatenate([z, bright_stars_z])
+    
+    # Create colors based on position and intensity
+    colors = np.sqrt(x**2 + y**2 + z**2)
+    colors = (colors - colors.min()) / (colors.max() - colors.min())
+    
+    # Create interactive 3D scatter plot
+    fig = go.Figure(data=go.Scatter3d(
+        x=x, y=y, z=z,
+        mode='markers',
+        marker=dict(
+            size=3,
+            color=colors,
+            colorscale='Viridis',
+            opacity=0.8,
+            line=dict(width=0),
+            sizemode='diameter'
+        ),
+        hovertemplate='Star: (%{x:.2f}, %{y:.2f}, %{z:.2f})<extra></extra>',
+        name='Galaxy Stars'
+    ))
+    
+    # Add some connecting lines for constellation effect
+    for i in range(0, len(x), 20):
+        if i + 1 < len(x):
+            fig.add_trace(go.Scatter3d(
+                x=[x[i], x[i+1]], 
+                y=[y[i], y[i+1]], 
+                z=[z[i], z[i+1]],
+                mode='lines',
+                line=dict(color='rgba(255, 255, 255, 0.1)', width=1),
+                showlegend=False,
+                hoverinfo='skip'
+            ))
+    
+    fig.update_layout(
+        scene=dict(
+            xaxis=dict(visible=False, range=[-3, 3]),
+            yaxis=dict(visible=False, range=[-3, 3]),
+            zaxis=dict(visible=False, range=[-2, 2]),
+            bgcolor='rgba(0,0,0,0)',
+            camera=dict(
+                eye=dict(x=1.5, y=1.5, z=1.5)
+            )
+        ),
+        paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)',
+        margin=dict(l=0, r=0, t=0, b=0),
+        showlegend=False,
+        height=600,
+        width=800
+    )
+    
+    return fig
+
+def create_modern_navigation():
+    """Create modern navigation similar to Ciela Institute."""
+    st.markdown("""
+    <div class="modern-nav">
+        <div class="nav-logo">
+            <h1>🌌 Exoplanet-AI</h1>
+        </div>
+        <div class="nav-menu">
+            <p style="color: #FFD700; margin: 0;">Montreal Institute for Astrophysics and Machine Learning</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 # Feature name mapping for better readability
 FEATURE_NAMES = {
@@ -113,14 +328,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS
-st.markdown("""
-<style>
-    .big-metric {font-size: 24px; font-weight: bold; color: #1f77b4;}
-    .success-box {background-color: #d4edda; padding: 20px; border-radius: 10px; border: 2px solid #28a745;}
-    .info-box {background-color: #d1ecf1; padding: 20px; border-radius: 10px; border: 2px solid #17a2b8;}
-</style>
-""", unsafe_allow_html=True)
+# Apply dark theme CSS
+st.markdown(DARK_THEME_CSS, unsafe_allow_html=True)
 
 
 def main():
@@ -183,12 +392,37 @@ def main():
 
 
 def show_home():
-    """Home page with project overview."""
+    """Home page with project overview and interactive galaxy."""
+    
+    # Create modern navigation
+    create_modern_navigation()
+    
+    # Interactive Galaxy Background
+    st.markdown("""
+    <div class="galaxy-container">
+        <div class="galaxy-stars">
+    """, unsafe_allow_html=True)
+    
+    # Create and display interactive galaxy
+    galaxy_fig = create_interactive_galaxy()
+    st.plotly_chart(galaxy_fig, use_container_width=True, key="galaxy_home")
+    
+    st.markdown("</div></div>", unsafe_allow_html=True)
+    
+    # Main content with modern styling
+    st.markdown("""
+    <div class="metric-card">
+    """, unsafe_allow_html=True)
     
     col1, col2 = st.columns([2, 1])
     
     with col1:
-        st.header("Welcome to Exoplanet-AI")
+        st.header("🌌 Welcome to Exoplanet-AI")
+        st.markdown("""
+        <div style="color: #FFD700; font-size: 1.2em; margin-bottom: 20px;">
+        Montreal Institute for Astrophysics and Machine Learning
+        </div>
+        """, unsafe_allow_html=True)
         
         st.markdown("""
         This application uses **XGBoost** machine learning to classify exoplanet candidates 
@@ -293,6 +527,9 @@ def show_home():
     False positives (like binary star systems or instrumental noise) have different patterns. 
     Our XGBoost model learns to distinguish these patterns with 92% accuracy!
     """)
+    
+    # Close the metric card div
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def show_data_pipeline():
