@@ -1111,15 +1111,42 @@ def show_data_pipeline():
                     hover_data=hover_data
                 )
                 
-                # Add custom data for click events
-                fig.update_traces(
-                    customdata=scatter_data.index,
-                    hovertemplate='<b>%{hovertext}</b><br>' +
-                                f'{get_readable_name(scatter_x)}: %{{x}}<br>' +
-                                f'{get_readable_name(scatter_y)}: %{{y}}<br>' +
-                                f'Class: %{{customdata}}<br>' +
-                                '<extra></extra>'
-                )
+                # Add planet ID to hover data
+                planet_id_col = None
+                planet_id_cols = []
+                if selected_dataset == 'kepler':
+                    planet_id_cols = ['kepid', 'koi_name', 'kepoi_name']
+                elif selected_dataset == 'tess':
+                    planet_id_cols = ['tic_id', 'toi_id', 'toi_name']
+                elif selected_dataset == 'k2':
+                    planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
+                
+                # Find the first available planet ID column
+                for col in planet_id_cols:
+                    if col in scatter_data.columns:
+                        planet_id_col = col
+                        break
+                
+                # Add custom data for click events with planet ID
+                if planet_id_col:
+                    fig.update_traces(
+                        customdata=scatter_data[planet_id_col],
+                        hovertemplate='<b>%{hovertext}</b><br>' +
+                                    f'{get_readable_name(scatter_x)}: %{{x}}<br>' +
+                                    f'{get_readable_name(scatter_y)}: %{{y}}<br>' +
+                                    f'{planet_id_col}: %{{customdata}}<br>' +
+                                    f'Class: {target_col}<br>' +
+                                    '<extra></extra>'
+                    )
+                else:
+                    fig.update_traces(
+                        customdata=scatter_data.index,
+                        hovertemplate='<b>%{hovertext}</b><br>' +
+                                    f'{get_readable_name(scatter_x)}: %{{x}}<br>' +
+                                    f'{get_readable_name(scatter_y)}: %{{y}}<br>' +
+                                    f'Class: %{{customdata}}<br>' +
+                                    '<extra></extra>'
+                    )
                 
                 # Display the scatter plot
                 st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
@@ -1197,99 +1224,9 @@ def show_data_pipeline():
                         for i, example_id in enumerate(example_ids[:5]):
                             st.markdown(f"• {example_id}")
             
-            # Show feature statistics
-            st.markdown("**Feature Statistics:**")
-            col1, col2, col3 = st.columns(3)
-            
-            with col1:
-                st.markdown(f"**{get_readable_name(scatter_x)}:**")
-                st.write(f"Mean: {df_clean[scatter_x].mean():.2f}")
-                st.write(f"Std: {df_clean[scatter_x].std():.2f}")
-                st.write(f"Range: {df_clean[scatter_x].min():.2f} - {df_clean[scatter_x].max():.2f}")
-            
-            with col2:
-                st.markdown(f"**{get_readable_name(scatter_y)}:**")
-                st.write(f"Mean: {df_clean[scatter_y].mean():.2f}")
-                st.write(f"Std: {df_clean[scatter_y].std():.2f}")
-                st.write(f"Range: {df_clean[scatter_y].min():.2f} - {df_clean[scatter_y].max():.2f}")
-            
-            with col3:
-                if scatter_size != "None":
-                    st.markdown(f"**{get_readable_name(scatter_size)}:**")
-                    st.write(f"Mean: {df_clean[scatter_size].mean():.2f}")
-                    st.write(f"Std: {df_clean[scatter_size].std():.2f}")
-                    st.write(f"Range: {df_clean[scatter_size].min():.2f} - {df_clean[scatter_size].max():.2f}")
-                else:
-                    st.markdown("**No size feature selected**")
-                    st.write("Points are all the same size")
+            # Feature statistics section removed as requested
         
-        # Light Curve Analysis Section
-        st.markdown("---")
-        st.subheader("Light Curve Analysis")
-        
-        if not LIGHTKURVE_AVAILABLE:
-            st.info("🔬 **Demo Mode**: Lightkurve library not available. Showing simulated light curves for demonstration purposes.")
-            st.markdown("To access real NASA light curve data, install lightkurve: `pip install lightkurve`")
-        else:
-            st.markdown("Enter a star ID to view its light curve data:")
-            
-            col1, col2 = st.columns([2, 1])
-            
-            with col1:
-                star_id = st.text_input(
-                    "Star ID:",
-                    placeholder="Enter KIC ID (Kepler), TIC ID (TESS), or EPIC ID (K2)",
-                    help="Enter the star identifier from the dataset"
-                )
-            
-            with col2:
-                mission = st.selectbox(
-                    "Mission:",
-                    options=['kepler', 'tess', 'k2'],
-                    index=0 if selected_dataset == 'kepler' else 1 if selected_dataset == 'tess' else 2,
-                    help="Select the mission that observed this star"
-                )
-            
-            if star_id:
-                if st.button("Fetch Light Curve", type="primary"):
-                    with st.spinner("Fetching light curve data..."):
-                        lc = fetch_light_curve(star_id, mission=mission)
-                        
-                        if lc is not None:
-                            # Check if this is demo data
-                            is_demo = getattr(lc, 'attrs', {}).get('demo', False)
-                            
-                            if is_demo:
-                                st.success(f"📊 Demo light curve generated for {mission.upper()} star {star_id}")
-                            else:
-                                st.success(f"Light curve found for {mission.upper()} star {star_id}")
-                            
-                            # Create and display the plot
-                            fig = plot_light_curve(lc, title=f"Light Curve - {mission.upper()} {star_id}")
-                            if fig:
-                                st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
-                            
-                            # Show light curve statistics
-                            if hasattr(lc, 'to_pandas'):
-                                df = lc.to_pandas()
-                            else:
-                                df = lc
-                                
-                            col1, col2, col3 = st.columns(3)
-                            
-                            with col1:
-                                st.metric("Data Points", len(df))
-                                st.metric("Duration (days)", f"{df.index[-1] - df.index[0]:.1f}")
-                            
-                            with col2:
-                                st.metric("Mean Flux", f"{df['flux'].mean():.6f}")
-                                st.metric("Flux Std", f"{df['flux'].std():.6f}")
-                            
-                            with col3:
-                                st.metric("Min Flux", f"{df['flux'].min():.6f}")
-                                st.metric("Max Flux", f"{df['flux'].max():.6f}")
-                        else:
-                            st.error(f"No light curve found for {mission.upper()} star {star_id}")
+        # Light Curve Analysis section removed as requested
         
         # Save to session state
         st.session_state['data_processed'] = True
