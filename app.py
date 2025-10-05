@@ -1121,6 +1121,8 @@ def show_model_training():
         
         # Create histogram of prediction probabilities by true class
         y_pred = results['predictions']['y_pred']
+        y_pred_proba = results['predictions']['y_pred_proba']
+        y_test = results['predictions']['y_test']
         
         fig = go.Figure()
         
