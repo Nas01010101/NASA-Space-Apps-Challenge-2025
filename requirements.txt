@@ -5,6 +5,7 @@ scikit-learn>=1.3.0
 
 # Data Acquisition
 requests>=2.31.0
+lightkurve>=3.0.0
 
 # Visualization
 matplotlib>=3.7.0

@@ -20,8 +20,98 @@ import random
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
 
+# Light curve analysis
+try:
+    import lightkurve as lk
+    LIGHTKURVE_AVAILABLE = True
+except ImportError:
+    LIGHTKURVE_AVAILABLE = False
+
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
+
+def fetch_light_curve(star_id, mission='kepler', quarter=None, sector=None):
+    """
+    Fetch light curve data for a specific star.
+    
+    Args:
+        star_id: Star identifier (KIC ID for Kepler, TIC ID for TESS, EPIC ID for K2)
+        mission: Mission name ('kepler', 'tess', 'k2')
+        quarter: Kepler quarter (for Kepler mission)
+        sector: TESS sector (for TESS mission)
+    
+    Returns:
+        Light curve data or None if not found
+    """
+    if not LIGHTKURVE_AVAILABLE:
+        return None
+    
+    try:
+        if mission.lower() == 'kepler':
+            # Search for Kepler light curves
+            search_result = lk.search_lightcurve(f"KIC {star_id}", quarter=quarter)
+            if len(search_result) > 0:
+                lc = search_result[0].download()
+                return lc
+                
+        elif mission.lower() == 'tess':
+            # Search for TESS light curves
+            search_result = lk.search_lightcurve(f"TIC {star_id}", sector=sector)
+            if len(search_result) > 0:
+                lc = search_result[0].download()
+                return lc
+                
+        elif mission.lower() == 'k2':
+            # Search for K2 light curves
+            search_result = lk.search_lightcurve(f"EPIC {star_id}")
+            if len(search_result) > 0:
+                lc = search_result[0].download()
+                return lc
+                
+    except Exception as e:
+        st.error(f"Error fetching light curve: {str(e)}")
+        return None
+    
+    return None
+
+def plot_light_curve(lc, title="Light Curve"):
+    """
+    Create a plotly figure for light curve data.
+    
+    Args:
+        lc: Light curve object from lightkurve
+        title: Title for the plot
+    
+    Returns:
+        Plotly figure
+    """
+    if lc is None:
+        return None
+    
+    # Convert to pandas for easier handling
+    df = lc.to_pandas()
+    
+    fig = go.Figure()
+    
+    # Add light curve
+    fig.add_trace(go.Scatter(
+        x=df.index,
+        y=df['flux'],
+        mode='lines',
+        name='Flux',
+        line=dict(color='blue', width=1),
+        hovertemplate='Time: %{x}<br>Flux: %{y}<extra></extra>'
+    ))
+    
+    fig.update_layout(
+        title=title,
+        xaxis_title='Time (days)',
+        yaxis_title='Relative Flux',
+        height=400,
+        showlegend=True
+    )
+    
+    return fig
 
 # Helper function to reduce code duplication
 def load_and_preprocess_data(dataset_name, verbose=False):
@@ -990,6 +1080,63 @@ def show_data_pipeline():
                 else:
                     st.markdown("**No size feature selected**")
                     st.write("Points are all the same size")
+        
+        # Light Curve Analysis Section
+        st.markdown("---")
+        st.subheader("Light Curve Analysis")
+        
+        if not LIGHTKURVE_AVAILABLE:
+            st.warning("Lightkurve library not installed. Install with: pip install lightkurve")
+        else:
+            st.markdown("Enter a star ID to view its light curve data:")
+            
+            col1, col2 = st.columns([2, 1])
+            
+            with col1:
+                star_id = st.text_input(
+                    "Star ID:",
+                    placeholder="Enter KIC ID (Kepler), TIC ID (TESS), or EPIC ID (K2)",
+                    help="Enter the star identifier from the dataset"
+                )
+            
+            with col2:
+                mission = st.selectbox(
+                    "Mission:",
+                    options=['kepler', 'tess', 'k2'],
+                    index=0 if selected_dataset == 'kepler' else 1 if selected_dataset == 'tess' else 2,
+                    help="Select the mission that observed this star"
+                )
+            
+            if star_id:
+                if st.button("Fetch Light Curve", type="primary"):
+                    with st.spinner("Fetching light curve data..."):
+                        lc = fetch_light_curve(star_id, mission=mission)
+                        
+                        if lc is not None:
+                            st.success(f"Light curve found for {mission.upper()} star {star_id}")
+                            
+                            # Create and display the plot
+                            fig = plot_light_curve(lc, title=f"Light Curve - {mission.upper()} {star_id}")
+                            if fig:
+                                st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+                            
+                            # Show light curve statistics
+                            df = lc.to_pandas()
+                            col1, col2, col3 = st.columns(3)
+                            
+                            with col1:
+                                st.metric("Data Points", len(df))
+                                st.metric("Duration (days)", f"{df.index[-1] - df.index[0]:.1f}")
+                            
+                            with col2:
+                                st.metric("Mean Flux", f"{df['flux'].mean():.6f}")
+                                st.metric("Flux Std", f"{df['flux'].std():.6f}")
+                            
+                            with col3:
+                                st.metric("Min Flux", f"{df['flux'].min():.6f}")
+                                st.metric("Max Flux", f"{df['flux'].max():.6f}")
+                        else:
+                            st.error(f"No light curve found for {mission.upper()} star {star_id}")
         
         # Save to session state
         st.session_state['data_processed'] = True
