@@ -19,12 +19,12 @@ def save_and_cache_data(df, output_path, dataset_name, verbose=False):
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            print(f"✓ Saved {len(df)} rows to {output_path}")
+            # Data saved
         
         return df
     
     except Exception as e:
-        print(f"❌ Error saving {dataset_name} data: {e}")
+        # Error saving data
         return df
 
 
@@ -64,12 +64,12 @@ def fetch_koi_data(
             print(f"✓ Loading cached data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            print(f"✓ Loaded {len(df)} rows, {len(df.columns)} columns")
+            # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        print("📡 Downloading KOI data from NASA Exoplanet Archive...")
+        # Downloading KOI data
     
     # SQL query to fetch KOI cumulative table
     # Only get entries with disposition labels (for training)
@@ -87,15 +87,12 @@ def fetch_koi_data(
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            print(f"✓ Saved {len(df)} rows to {output_path}")
+            # Data saved
         
         return df
     
     except Exception as e:
-        print(f"❌ Error downloading KOI data: {e}")
-        print("\n💡 Alternative: Download manually from:")
-        print("   https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=cumulative")
-        print(f"   Save as: {output_path}")
+        # Error downloading KOI data
         raise
 
 
@@ -138,12 +135,12 @@ def fetch_k2_data(
             print(f"✓ Loading cached K2 data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            print(f"✓ Loaded {len(df)} rows, {len(df.columns)} columns")
+            # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        print("📡 Downloading K2 data from NASA Exoplanet Archive...")
+        # Downloading K2 data
     
     # SQL query for K2 planets and candidates table
     # Note: K2 table doesn't have a simple disposition column like KOI
@@ -161,15 +158,12 @@ def fetch_k2_data(
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            print(f"✓ Saved {len(df)} rows to {output_path}")
+            # Data saved
         
         return df
     
     except Exception as e:
-        print(f"❌ Error downloading K2 data: {e}")
-        print("\n💡 Alternative: Download manually from:")
-        print("   https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=k2pandc")
-        print(f"   Save as: {output_path}")
+        # Error downloading K2 data
         raise
 
 
@@ -211,12 +205,12 @@ def fetch_tess_data(
             print(f"✓ Loading cached TESS data from {output_path}")
         df = pd.read_csv(output_path)
         if verbose:
-            print(f"✓ Loaded {len(df)} rows, {len(df.columns)} columns")
+            # Data loaded
         return df
     
     # Download from NASA Exoplanet Archive
     if verbose:
-        print("📡 Downloading TESS TOI data from NASA Exoplanet Archive...")
+        # Downloading TESS TOI data
     
     # SQL query for TESS TOI table
     # tfopwg_disp is the disposition column (CP=Confirmed Planet, FP=False Positive, etc.)
@@ -234,15 +228,12 @@ def fetch_tess_data(
         # Save to cache
         df.to_csv(output_path, index=False)
         if verbose:
-            print(f"✓ Saved {len(df)} rows to {output_path}")
+            # Data saved
         
         return df
     
     except Exception as e:
-        print(f"❌ Error downloading TESS data: {e}")
-        print("\n💡 Alternative: Download manually from:")
-        print("   https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=TOI")
-        print(f"   Save as: {output_path}")
+        # Error downloading TESS data
         raise
 
 
@@ -364,7 +355,7 @@ def download_via_tap(query: str, output_format: str = 'csv', verbose: bool = Tru
     }
     
     if verbose:
-        print(f"   Query: {query.strip()[:80]}...")
+        # Executing query
     
     try:
         # Make request with timeout
@@ -376,7 +367,7 @@ def download_via_tap(query: str, output_format: str = 'csv', verbose: bool = Tru
         df = pd.read_csv(StringIO(response.text))
         
         if verbose:
-            print(f"   ✓ Downloaded {len(df)} rows, {len(df.columns)} columns")
+            # Data downloaded
         
         return df
     

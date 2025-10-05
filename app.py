@@ -16,156 +16,14 @@ from pathlib import Path
 import sys
 import time
 import random
+import matplotlib.pyplot as plt
+import shap
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
 
-# Light curve functionality removed for cleaner interface
-
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
-
-# Light curve functions removed for cleaner interface
-def _removed_light_curve_functions():
-    """
-    Fetch light curve data for a specific star.
-    
-    Args:
-        star_id: Star identifier (KIC ID for Kepler, TIC ID for TESS, EPIC ID for K2)
-        mission: Mission name ('kepler', 'tess', 'k2')
-        quarter: Kepler quarter (for Kepler mission)
-        sector: TESS sector (for TESS mission)
-    
-    Returns:
-        Light curve data or None if not found
-    """
-    if not LIGHTKURVE_AVAILABLE:
-        # Create a demo light curve when lightkurve is not available
-        return create_demo_light_curve(star_id, mission)
-    
-    try:
-        if mission.lower() == 'kepler':
-            # Search for Kepler light curves
-            search_result = lk.search_lightcurve(f"KIC {star_id}", quarter=quarter)
-            if len(search_result) > 0:
-                lc = search_result[0].download()
-                return lc
-                
-        elif mission.lower() == 'tess':
-            # Search for TESS light curves
-            search_result = lk.search_lightcurve(f"TIC {star_id}", sector=sector)
-            if len(search_result) > 0:
-                lc = search_result[0].download()
-                return lc
-                
-        elif mission.lower() == 'k2':
-            # Search for K2 light curves
-            search_result = lk.search_lightcurve(f"EPIC {star_id}")
-            if len(search_result) > 0:
-                lc = search_result[0].download()
-                return lc
-                
-    except Exception as e:
-        st.error(f"Error fetching light curve: {str(e)}")
-        return None
-    
-    return None
-
-def create_demo_light_curve(star_id, mission):
-    """
-    Create a demo light curve when lightkurve is not available.
-    This simulates a realistic exoplanet transit light curve.
-    """
-    import pandas as pd
-    import numpy as np
-    
-    # Create time array (30 days of observations)
-    time = np.linspace(0, 30, 1000)
-    
-    # Create a realistic light curve with transit dips
-    flux = np.ones_like(time)
-    
-    # Add some noise
-    noise = np.random.normal(0, 0.001, len(time))
-    flux += noise
-    
-    # Add transit dips (simulate planet transits)
-    transit_period = 3.5  # days
-    transit_duration = 0.1  # days
-    transit_depth = 0.01  # 1% dip
-    
-    for i in range(8):  # Add 8 transits
-        transit_time = i * transit_period
-        transit_mask = (time >= transit_time) & (time <= transit_time + transit_duration)
-        flux[transit_mask] -= transit_depth
-    
-    # Add some stellar variability
-    stellar_variability = 0.002 * np.sin(2 * np.pi * time / 5)
-    flux += stellar_variability
-    
-    # Create a simple DataFrame that mimics lightkurve format
-    df = pd.DataFrame({
-        'time': time,
-        'flux': flux
-    })
-    df.set_index('time', inplace=True)
-    
-    # Add a note that this is demo data
-    df.attrs = {'demo': True, 'star_id': star_id, 'mission': mission}
-    
-    return df
-
-def plot_light_curve(lc, title="Light Curve"):
-    """
-    Create a plotly figure for light curve data.
-    
-    Args:
-        lc: Light curve object from lightkurve or demo DataFrame
-        title: Title for the plot
-    
-    Returns:
-        Plotly figure
-    """
-    if lc is None:
-        return None
-    
-    # Handle both lightkurve objects and demo DataFrames
-    if hasattr(lc, 'to_pandas'):
-        # Real lightkurve object
-        df = lc.to_pandas()
-    else:
-        # Demo DataFrame
-        df = lc
-    
-    # Check if this is demo data
-    is_demo = getattr(df, 'attrs', {}).get('demo', False)
-    
-    fig = go.Figure()
-    
-    # Add light curve
-    fig.add_trace(go.Scatter(
-        x=df.index,
-        y=df['flux'],
-        mode='lines',
-        name='Flux',
-        line=dict(color='blue', width=1),
-        hovertemplate='Time: %{x:.2f}<br>Flux: %{y:.6f}<extra></extra>'
-    ))
-    
-    # Add title with demo indicator
-    plot_title = title
-    if is_demo:
-        plot_title += " (Demo Data)"
-    
-    fig.update_layout(
-        title=plot_title,
-        xaxis_title='Time (days)',
-        yaxis_title='Relative Flux',
-        height=400,
-        showlegend=True
-    )
-    
-    return fig
 
 # Helper function to reduce code duplication
 def load_and_preprocess_data(dataset_name, verbose=False):
@@ -696,7 +554,6 @@ def show_home():
         planet_fig = create_planet_cluster()
         st.plotly_chart(planet_fig, use_container_width=True, key="planet_home")
     
-    # Key features section moved to data pipeline
     
     st.success("""
     **How it works:** Real exoplanets show specific patterns in these measurements. 
@@ -942,7 +799,6 @@ def show_data_pipeline():
         
         # Feature selection interface
         st.markdown("** Select Key Features for Analysis:**")
-        # Info message removed for cleaner interface
         
         col1, col2 = st.columns(2)
         
@@ -1157,11 +1013,7 @@ def show_data_pipeline():
                     key=f"scatter_plot_{selected_dataset}"
                 )
                 
-                # Light curve functionality removed for cleaner interface
             
-            # Feature statistics section removed as requested
-        
-        # Light Curve Analysis section removed as requested
         
         # Save to session state
         st.session_state['data_processed'] = True
@@ -1403,7 +1255,6 @@ def show_model_training():
         )
         st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         
-        # Blue info messages removed for cleaner interface
 
 
 def show_model_intelligence():
@@ -1449,7 +1300,7 @@ def show_model_intelligence():
         show_model_interpretability(model, scaler, features, test_df)
     
     with tab2:
-        show_scientific_validation(model, features, test_df, dataset_info)
+        show_scientific_validation(model, scaler, features, test_df, dataset_info)
     
     with tab3:
         show_interactive_model_explorer(model, scaler, features, dataset_info)
@@ -1531,7 +1382,7 @@ def show_model_interpretability(model, scaler, features, test_df):
     plt.close()
 
 
-def show_scientific_validation(model, features, test_df, dataset_info):
+def show_scientific_validation(model, scaler, features, test_df, dataset_info):
     """Scientific Validation section."""
     
     st.subheader("Scientific Validation")

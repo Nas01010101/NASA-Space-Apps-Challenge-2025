@@ -54,10 +54,7 @@ def run_full_pipeline(
     
     # Step 1: Download data
     if verbose:
-        print("\n" + "=" * 80)
-        print(f"EXOPLANET-AI PIPELINE - {dataset_name.upper()}")
-        print("=" * 80)
-        print(f"\n[1/5] 📥 Downloading {dataset_name} data...")
+        pass  # Pipeline execution for dataset
     
     # Get dataset info
     dataset_info = get_dataset_info(dataset_name)
@@ -68,7 +65,7 @@ def run_full_pipeline(
     
     # Step 2: Preprocess
     if verbose:
-        print("\n[2/5] 🧹 Preprocessing data...")
+        pass  # Preprocessing data
     
     target_col = dataset_info['disposition_col']
     positive_class = dataset_info['positive_class']
@@ -86,14 +83,14 @@ def run_full_pipeline(
     
     # Step 3: Feature engineering
     if verbose:
-        print("\n[3/5] ⚙️ Engineering features...")
+        pass  # Engineering features
     
     # Use selected features if provided, otherwise use default feature set
     if selected_features is not None:
         # Use user-selected features
         feature_cols = [col for col in selected_features if col in train_df.columns]
         if verbose:
-            print(f"   ✓ Using {len(feature_cols)} user-selected features")
+            pass  # Using user-selected features
     else:
         # Use default feature set (dataset-agnostic)
         feature_cols = [
@@ -116,8 +113,7 @@ def run_full_pipeline(
     y_test = test_df['target']
     
     if verbose:
-        print(f"   ✓ Selected {len(feature_cols)} features")
-        print(f"   Features: {feature_cols}")
+        pass  # Selected features
     
     # Scale features
     scaler = StandardScaler()
@@ -126,14 +122,14 @@ def run_full_pipeline(
     X_test_scaled = scaler.transform(X_test)
     
     if verbose:
-        print(f"   ✓ Scaled features using StandardScaler")
+        pass  # Features scaled
     
     results['features'] = feature_cols
     results['scaler'] = scaler
     
     # Step 4: Train model
     if verbose:
-        print("\n[4/5] 🤖 Training XGBoost model...")
+        pass  # Training XGBoost model
     
     # Calculate scale_pos_weight for class imbalance
     n_neg = (y_train == 0).sum()
@@ -156,13 +152,13 @@ def run_full_pipeline(
     )
     
     if verbose:
-        print(f"   ✓ Model trained on {len(X_train)} samples")
+        pass  # Model trained
     
     results['model'] = model
     
     # Step 5: Evaluate
     if verbose:
-        print("\n[5/5] 📊 Evaluating model...")
+        pass  # Evaluating model
     
     # Predictions
     y_pred_train = model.predict(X_train_scaled)
@@ -203,12 +199,7 @@ def run_full_pipeline(
     }
     
     if verbose:
-        print(f"\n   Test Set Results:")
-        print(f"   ✓ Accuracy:  {metrics['test']['accuracy']:.3f}")
-        print(f"   ✓ Precision: {metrics['test']['precision']:.3f}")
-        print(f"   ✓ Recall:    {metrics['test']['recall']:.3f}")
-        print(f"   ✓ F1 Score:  {metrics['test']['f1']:.3f}")
-        print(f"   ✓ ROC-AUC:   {metrics['test']['roc_auc']:.3f}")
+        pass  # Test set results available
     
     # Save model
     if save_model:
@@ -225,12 +216,10 @@ def run_full_pipeline(
         }, model_path)
         
         if verbose:
-            print(f"\n   ✓ Model saved to {model_path}")
+            pass  # Model saved
     
     if verbose:
-        print("\n" + "=" * 80)
-        print("✅ PIPELINE COMPLETE!")
-        print("=" * 80)
+        pass  # Pipeline complete
     
     return results
 

@@ -48,8 +48,7 @@ def clean_data(
         FALSE POSITIVE    4839
     """
     if verbose:
-        print(f"🧹 Cleaning data...")
-        print(f"   Input shape: {df.shape}")
+        # Cleaning data
     
     df_clean = df.copy()
     
@@ -58,13 +57,13 @@ def clean_data(
         original_len = len(df_clean)
         df_clean = df_clean[df_clean[target_col].isin([positive_class, negative_class])]
         if verbose:
-            print(f"   ✓ Filtered to binary classes ({positive_class}/{negative_class}): {original_len} → {len(df_clean)} rows")
+            # Filtered to binary classes
     
     # Step 2: Remove duplicates
     original_len = len(df_clean)
     df_clean = df_clean.drop_duplicates()
     if verbose and original_len != len(df_clean):
-        print(f"   ✓ Removed {original_len - len(df_clean)} duplicates")
+        # Removed duplicates
     
     # Step 3: Drop columns with >80% missing data
     missing_threshold = 0.8
@@ -75,7 +74,7 @@ def clean_data(
     if verbose:
         dropped = original_cols - len(df_clean.columns)
         if dropped > 0:
-            print(f"   ✓ Dropped {dropped} columns with >{missing_threshold*100}% missing data")
+            # Dropped columns with high missing data
     
     # Step 4: Handle missing values in remaining columns
     # For numeric columns, fill with median
@@ -89,7 +88,7 @@ def clean_data(
     if verbose:
         remaining_missing = df_clean[numeric_cols].isna().sum().sum()
         if remaining_missing == 0:
-            print(f"   ✓ Filled missing values in numeric columns")
+            # Filled missing values
     
     # Step 5: Remove outliers (optional - using IQR method on key features)
     # We'll be conservative and only remove extreme outliers
@@ -106,12 +105,10 @@ def clean_data(
         df_clean = df_clean[(df_clean[feat] >= lower) & (df_clean[feat] <= upper)]
     
     if verbose and original_len != len(df_clean):
-        print(f"   ✓ Removed {original_len - len(df_clean)} extreme outliers")
+            # Removed extreme outliers
     
     if verbose:
-        print(f"   ✓ Final shape: {df_clean.shape}")
-        print(f"   ✓ Class balance:")
-        print(f"      {df_clean[target_col].value_counts().to_dict()}")
+        # Final preprocessing complete
     
     return df_clean
 
@@ -135,8 +132,7 @@ def handle_missing_values(
     Example:
         >>> df_clean = handle_missing_values(df, strategy='median')
     """
-    # TODO: Implement missing value handling
-    print(f"TODO: Handle missing values with strategy: {strategy}")
+    # Missing value handling not implemented
     return df.copy()
 
 
@@ -161,8 +157,7 @@ def remove_outliers(
     Example:
         >>> df_clean = remove_outliers(df, method='iqr')
     """
-    # TODO: Implement outlier removal
-    print(f"TODO: Remove outliers using method: {method}")
+    # Outlier removal not implemented
     return df.copy()
 
 
@@ -221,16 +216,13 @@ def split_data(
     )
     
     if verbose:
-        print(f"\n📊 Data Split:")
-        print(f"   Train: {len(train_df):,} ({len(train_df)/len(df)*100:.1f}%)")
-        print(f"   Val:   {len(val_df):,} ({len(val_df)/len(df)*100:.1f}%)")
-        print(f"   Test:  {len(test_df):,} ({len(test_df)/len(df)*100:.1f}%)")
+        # Data split complete
         
-        print(f"\n   Class distribution:")
+        # Class distribution
         for split_name, split_df in [('Train', train_df), ('Val', val_df), ('Test', test_df)]:
             counts = split_df[target_col].value_counts()
             pos_pct = counts.get(1, 0) / len(split_df) * 100
-            print(f"      {split_name}: {counts.get(1, 0)} positive ({pos_pct:.1f}%), "
+            # Class distribution calculated
                   f"{counts.get(0, 0)} negative ({100-pos_pct:.1f}%)")
     
     return train_df, val_df, test_df
