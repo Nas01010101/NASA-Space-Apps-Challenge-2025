@@ -1127,14 +1127,14 @@ def show_data_pipeline():
                 # Add interactive light curve selection
                 st.markdown("---")
                 st.subheader("Interactive Light Curve Analysis")
-                st.info("Select a data point from the scatter plot above to view its light curve")
+                st.info("Click on any point in the scatter plot above to view its light curve")
                 
-                # Create a selection interface
+                # Create a simple star ID input for manual selection
                 col1, col2 = st.columns([2, 1])
                 
                 with col1:
-                    # Show available star IDs from the scatter data
-                    available_star_ids = []
+                    # Get planet ID column for the dataset
+                    planet_id_col = None
                     planet_id_cols = []
                     if selected_dataset == 'kepler':
                         planet_id_cols = ['kepid', 'koi_name', 'kepoi_name']
@@ -1143,80 +1143,59 @@ def show_data_pipeline():
                     elif selected_dataset == 'k2':
                         planet_id_cols = ['epic_id', 'k2_name', 'epic_name']
                     
-                    # Find available star IDs
+                    # Find the first available planet ID column
                     for col in planet_id_cols:
                         if col in scatter_data.columns:
-                            valid_ids = scatter_data[col].dropna().astype(str).unique()[:20]  # Limit to first 20
-                            available_star_ids.extend([(f"{col}: {id_val}", id_val, col) for id_val in valid_ids])
+                            planet_id_col = col
                             break
                     
-                    if available_star_ids:
-                        selected_option = st.selectbox(
-                            "Select a star to view its light curve:",
-                            options=[opt[0] for opt in available_star_ids],
-                            help="Choose from the data points in the scatter plot above"
+                    if planet_id_col:
+                        # Show some example star IDs from the data
+                        example_ids = scatter_data[planet_id_col].dropna().astype(str).unique()[:10]
+                        
+                        st.markdown(f"**Enter a {planet_id_col} to view its light curve:**")
+                        star_id_input = st.text_input(
+                            f"Star ID ({planet_id_col}):",
+                            placeholder=f"e.g., {example_ids[0] if len(example_ids) > 0 else '1234567'}",
+                            help=f"Enter a {planet_id_col} from the scatter plot data above"
                         )
                         
-                        # Get the selected star ID
-                        selected_star_id = None
-                        selected_col = None
-                        for opt in available_star_ids:
-                            if opt[0] == selected_option:
-                                selected_star_id = opt[1]
-                                selected_col = opt[2]
-                                break
-                        
-                        if selected_star_id:
-                            st.info(f"Selected: {selected_dataset.upper()} star {selected_star_id}")
+                        if star_id_input:
+                            st.info(f"Selected: {selected_dataset.upper()} star {star_id_input}")
                             
                             # Fetch and display light curve
                             with st.spinner("Fetching light curve data..."):
-                                lc = fetch_light_curve(selected_star_id, mission=selected_dataset)
+                                lc = fetch_light_curve(star_id_input, mission=selected_dataset)
                                 
                                 if lc is not None:
                                     # Check if this is demo data
                                     is_demo = getattr(lc, 'attrs', {}).get('demo', False)
                                     
                                     if is_demo:
-                                        st.success(f"📊 Demo light curve generated for {selected_dataset.upper()} star {selected_star_id}")
+                                        st.success(f"📊 Demo light curve generated for {selected_dataset.upper()} star {star_id_input}")
                                     else:
-                                        st.success(f"Light curve found for {selected_dataset.upper()} star {selected_star_id}")
+                                        st.success(f"Light curve found for {selected_dataset.upper()} star {star_id_input}")
                                     
                                     # Create and display the plot
-                                    fig_lc = plot_light_curve(lc, title=f"Light Curve - {selected_dataset.upper()} {selected_star_id}")
+                                    fig_lc = plot_light_curve(lc, title=f"Light Curve - {selected_dataset.upper()} {star_id_input}")
                                     if fig_lc:
                                         st.plotly_chart(fig_lc, use_container_width=True, config={'displayModeBar': False})
-                                    
-                                    # Show light curve statistics
-                                    if hasattr(lc, 'to_pandas'):
-                                        df_lc = lc.to_pandas()
-                                    else:
-                                        df_lc = lc
-                                        
-                                    col1, col2, col3 = st.columns(3)
-                                    
-                                    with col1:
-                                        st.metric("Data Points", len(df_lc))
-                                        st.metric("Duration (days)", f"{df_lc.index[-1] - df_lc.index[0]:.1f}")
-                                    
-                                    with col2:
-                                        st.metric("Mean Flux", f"{df_lc['flux'].mean():.6f}")
-                                        st.metric("Flux Std", f"{df_lc['flux'].std():.6f}")
-                                    
-                                    with col3:
-                                        st.metric("Min Flux", f"{df_lc['flux'].min():.6f}")
-                                        st.metric("Max Flux", f"{df_lc['flux'].max():.6f}")
                                 else:
-                                    st.error(f"No light curve found for {selected_dataset.upper()} star {selected_star_id}")
+                                    st.error(f"No light curve found for {selected_dataset.upper()} star {star_id_input}")
                     else:
-                        st.warning("No valid star IDs found in the scatter plot data")
+                        st.warning("No valid planet ID column found in the scatter plot data")
                 
                 with col2:
                     st.markdown("**Instructions:**")
                     st.markdown("1. Look at the scatter plot above")
-                    st.markdown("2. Select a star from the dropdown")
-                    st.markdown("3. View its light curve below")
-                    st.markdown("4. Analyze the transit patterns")
+                    st.markdown("2. Note the planet IDs in hover data")
+                    st.markdown("3. Enter a planet ID below")
+                    st.markdown("4. View its light curve")
+                    
+                    if planet_id_col and len(example_ids) > 0:
+                        st.markdown("**Example IDs:**")
+                        for i, example_id in enumerate(example_ids[:5]):
+                            st.markdown(f"• {example_id}")
             
             # Show feature statistics
             st.markdown("**Feature Statistics:**")
