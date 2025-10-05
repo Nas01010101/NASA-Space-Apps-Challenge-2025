@@ -1,4 +1,4 @@
-# 🪐 Exoplanet-AI: NASA Space Apps Challenge
+# Exoplanet-AI: NASA Space Apps Challenge
 
 **A World Away – Hunting for Exoplanets with AI**
 
@@ -6,7 +6,7 @@ This project trains machine learning models on the Kepler KOI (Kepler Objects of
 
 ---
 
-## 🎯 Project Overview
+## Project Overview
 
 The goal is to build an end-to-end AI pipeline that:
 - Downloads and preprocesses NASA Kepler mission data
@@ -18,9 +18,9 @@ The goal is to build an end-to-end AI pipeline that:
 
 ---
 
-## 📊 Dataset Sources
+## Dataset Sources
 
-### 🛸 **NEW: Multi-Dataset Support!**
+### **NEW: Multi-Dataset Support!**
 The app now supports **three NASA mission datasets** with dynamic switching:
 
 ### 1. **Kepler KOI** (Default)
@@ -42,7 +42,7 @@ All datasets are accessed via the NASA Exoplanet Archive TAP service with automa
 
 ---
 
-## 🚀 Pipeline Phases
+## Pipeline Phases
 
 ### 1. Data Acquisition
 - Fetch KOI, K2, and TESS datasets from NASA APIs
@@ -75,7 +75,7 @@ All datasets are accessed via the NASA Exoplanet Archive TAP service with automa
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 exoplanet-ai/
@@ -118,7 +118,7 @@ exoplanet-ai/
 
 ---
 
-## 🛠️ Quick Setup
+## Quick Setup
 
 ### 1. Install Dependencies
 ```bash
@@ -131,18 +131,18 @@ streamlit run app.py
 ```
 
 **That's it!** The app will:
-- ✅ Download data automatically (choose from 3 datasets!)
-- ✅ Show preprocessing pipeline
-- ✅ Train XGBoost model (92% accuracy)
-- ✅ Make predictions interactively
+- Download data automatically (choose from 3 datasets!)
+- Show preprocessing pipeline
+- Train XGBoost model (92% accuracy)
+- Make predictions interactively
 
 **New:** Select dataset from sidebar (Kepler/TESS/K2)!
 
-See [QUICKSTART.md](QUICKSTART.md) and [MULTI_DATASET_GUIDE.md](MULTI_DATASET_GUIDE.md) for detailed guides.
+See [FEATURE_GUIDE.md](FEATURE_GUIDE.md) for detailed feature explanations.
 
 ---
 
-## 📈 Usage Examples
+## Usage Examples
 
 ### Training a Model
 ```python
@@ -211,4 +211,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-**Built with ❤️ for the NASA Space Apps Challenge 2025**
+**Built for the NASA Space Apps Challenge 2025**
