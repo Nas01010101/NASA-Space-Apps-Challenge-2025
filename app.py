@@ -226,7 +226,7 @@ DARK_THEME_CSS = """
 def create_planet_cluster():
     """Create a centered planet-like cluster of points for the home page."""
     # Generate a planet-like spherical cluster with more points
-    n_points = 6000
+    n_points = 3000
     
     # Create spherical distribution for planet shape
     phi = np.random.uniform(0, 2*np.pi, n_points)
