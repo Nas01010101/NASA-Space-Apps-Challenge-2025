@@ -16,12 +16,6 @@ from pathlib import Path
 import sys
 import time
 import random
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.metrics import confusion_matrix, classification_report
-from sklearn.model_selection import cross_val_score
-import joblib
-import shap
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -382,7 +376,7 @@ def main():
     
     page = st.sidebar.radio(
         "Navigation:",
-        ["Home", "Data Pipeline", "Model Training", "Model Intelligence", "Make Predictions"]
+        ["Home", "Data Pipeline", "Model Training", "Make Predictions"]
     )
     
     st.sidebar.markdown("---")
@@ -427,8 +421,6 @@ def main():
         show_data_pipeline()
     elif page == "Model Training":
         show_model_training()
-    elif page == "Model Intelligence":
-        show_model_intelligence()
     elif page == "Make Predictions":
         show_predictions()
 
@@ -554,636 +546,6 @@ def show_home():
     
     # Close the metric card div
     st.markdown("</div>", unsafe_allow_html=True)
-
-
-def show_model_intelligence():
-    """Show detailed model intelligence and interpretability."""
-    
-    st.header("Model Intelligence")
-    st.markdown("""
-    Deep dive into how our XGBoost model makes decisions, from feature importance to 
-    individual predictions. Understand the science behind the machine learning.
-    """)
-    
-    # Get selected dataset
-    selected_dataset = st.session_state.get('dataset', 'kepler')
-    dataset_info = get_dataset_info(selected_dataset)
-    
-    # Check if model exists
-    model_path = Path(f"models/xgboost_{selected_dataset}_model.joblib")
-    
-    if not model_path.exists():
-        st.warning(f"No trained model found for {dataset_info['name']}. Please train the model first.")
-        return
-    
-    # Load model and data
-    try:
-        model_data = load_trained_model(str(model_path))
-        model = model_data['model']
-        scaler = model_data['scaler']
-        features = model_data['features']
-        
-        # Load some data for analysis
-        df_raw = fetch_dataset(selected_dataset, verbose=False)
-        from src.data.preprocess import clean_data, encode_target, split_data
-        
-        target_col = dataset_info['disposition_col']
-        positive_class = dataset_info['positive_class']
-        negative_class = dataset_info['negative_class']
-        
-        df_clean = clean_data(df_raw, target_col=target_col, 
-                             positive_class=positive_class,
-                             negative_class=negative_class, 
-                             verbose=False)
-        df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
-        train_df, val_df, test_df = split_data(df_encoded, verbose=False)
-        
-    except Exception as e:
-        st.error(f"Error loading model: {str(e)}")
-        return
-    
-    # Create tabs for different sections
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-        "Feature Selection", "Model Architecture", "Decision Boundaries", 
-        "Model Interpretability", "Scientific Validation", "Interactive Explorer"
-    ])
-    
-    with tab1:
-        show_feature_selection_deep_dive(model, features, train_df, val_df, test_df)
-    
-    with tab2:
-        show_model_architecture_training(model, train_df, val_df, test_df)
-    
-    with tab3:
-        show_decision_boundary_analysis(model, scaler, features, test_df)
-    
-    with tab4:
-        show_model_interpretability(model, scaler, features, test_df)
-    
-    with tab5:
-        show_scientific_validation(model, features, test_df, dataset_info)
-    
-    with tab6:
-        show_interactive_model_explorer(model, scaler, features, dataset_info)
-
-
-def show_feature_selection_deep_dive(model, features, train_df, val_df, test_df):
-    """Feature Selection Deep Dive section."""
-    
-    st.subheader("Feature Selection Deep Dive")
-    
-    # 1. Interactive Feature Importance
-    st.markdown("### Feature Importance Analysis")
-    
-    # Get feature importance
-    importance_df = pd.DataFrame({
-        'Feature': features,
-        'Importance': model.feature_importances_
-    }).sort_values('Importance', ascending=True)
-    
-    # Create horizontal bar chart
-    fig = px.bar(
-        importance_df, 
-        x='Importance', 
-        y='Feature',
-        orientation='h',
-        title="Feature Importance (XGBoost)",
-        labels={'Importance': 'Importance Score', 'Feature': 'Feature Name'},
-        color='Importance',
-        color_continuous_scale='Viridis'
-    )
-    fig.update_layout(height=500)
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # Feature importance statistics
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Most Important Feature", importance_df.iloc[-1]['Feature'])
-    with col2:
-        st.metric("Importance Score", f"{importance_df.iloc[-1]['Importance']:.3f}")
-    with col3:
-        st.metric("Total Features", len(features))
-    
-    # 2. Feature Correlation Matrix
-    st.markdown("### Feature Correlation Matrix")
-    
-    # Prepare data for correlation
-    feature_data = train_df[features + ['target']].copy()
-    
-    # Calculate correlation matrix
-    corr_matrix = feature_data.corr()
-    
-    # Create heatmap
-    fig = px.imshow(
-        corr_matrix,
-        title="Feature Correlation Matrix",
-        color_continuous_scale='RdBu',
-        aspect='auto'
-    )
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # 3. Feature Engineering Process
-    st.markdown("### Feature Engineering Process")
-    
-    st.markdown("""
-    **Raw NASA Data → ML Features:**
-    
-    1. **Data Acquisition**: Download from NASA Exoplanet Archive via TAP service
-    2. **Data Cleaning**: Remove duplicates, handle missing values, filter outliers
-    3. **Feature Selection**: Choose key astronomical measurements
-    4. **Feature Scaling**: Normalize features using StandardScaler
-    5. **Target Encoding**: Convert disposition labels to binary (0/1)
-    """)
-    
-    # Show feature statistics
-    st.markdown("**Feature Statistics:**")
-    feature_stats = train_df[features].describe()
-    st.dataframe(feature_stats, use_container_width=True)
-    
-    # 4. Feature Scaling Impact
-    st.markdown("### Feature Scaling Impact")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("**Before Scaling:**")
-        # Show raw feature ranges
-        raw_ranges = train_df[features].max() - train_df[features].min()
-        fig = px.bar(
-            x=features, 
-            y=raw_ranges.values,
-            title="Feature Ranges (Raw Data)",
-            labels={'x': 'Features', 'y': 'Range'}
-        )
-        fig.update_xaxis(tickangle=45)
-        st.plotly_chart(fig, use_container_width=True)
-    
-    with col2:
-        st.markdown("**After Scaling:**")
-        # Show scaled feature ranges (should be similar)
-        scaled_data = scaler.transform(train_df[features])
-        scaled_ranges = np.max(scaled_data, axis=0) - np.min(scaled_data, axis=0)
-        fig = px.bar(
-            x=features, 
-            y=scaled_ranges,
-            title="Feature Ranges (Scaled Data)",
-            labels={'x': 'Features', 'y': 'Range'}
-        )
-        fig.update_xaxis(tickangle=45)
-        st.plotly_chart(fig, use_container_width=True)
-
-
-def show_model_architecture_training(model, train_df, val_df, test_df):
-    """Model Architecture & Training section."""
-    
-    st.subheader("Model Architecture & Training")
-    
-    # 1. XGBoost Decision Trees
-    st.markdown("### XGBoost Decision Trees")
-    
-    st.markdown("""
-    XGBoost builds an ensemble of decision trees. Each tree makes a prediction, 
-    and the final prediction is the weighted average of all trees.
-    """)
-    
-    # Show model parameters
-    st.markdown("**Model Parameters:**")
-    params = model.get_params()
-    param_df = pd.DataFrame(list(params.items()), columns=['Parameter', 'Value'])
-    st.dataframe(param_df, use_container_width=True)
-    
-    # 2. Training Process
-    st.markdown("### Training Process")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("**Training Data:**")
-        st.metric("Training Samples", len(train_df))
-        st.metric("Features", len([f for f in train_df.columns if f != 'target']))
-        st.metric("Positive Class %", f"{(train_df['target'] == 1).mean()*100:.1f}%")
-    
-    with col2:
-        st.markdown("**Validation Data:**")
-        st.metric("Validation Samples", len(val_df))
-        st.metric("Test Samples", len(test_df))
-        st.metric("Data Split", "70% / 15% / 15%")
-    
-    # 3. Hyperparameter Tuning
-    st.markdown("### Hyperparameter Optimization")
-    
-    st.markdown("""
-    **Key Hyperparameters:**
-    - **n_estimators**: Number of boosting rounds (100)
-    - **max_depth**: Maximum tree depth (6)
-    - **learning_rate**: Step size shrinkage (0.1)
-    - **subsample**: Fraction of samples for each tree (0.8)
-    - **colsample_bytree**: Fraction of features for each tree (0.8)
-    """)
-    
-    # 4. Cross-Validation Results
-    st.markdown("### Cross-Validation Results")
-    
-    # Perform cross-validation
-    from sklearn.model_selection import cross_val_score
-    from sklearn.metrics import make_scorer, accuracy_score
-    
-    X_train = train_df.drop('target', axis=1)
-    y_train = train_df['target']
-    
-    # 5-fold cross-validation
-    cv_scores = cross_val_score(model, X_train, y_train, cv=5, scoring='accuracy')
-    
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("CV Mean Accuracy", f"{cv_scores.mean():.3f}")
-    with col2:
-        st.metric("CV Std Deviation", f"{cv_scores.std():.3f}")
-    with col3:
-        st.metric("CV Range", f"{cv_scores.min():.3f} - {cv_scores.max():.3f}")
-    
-    # Plot CV scores
-    fig = px.bar(
-        x=[f"Fold {i+1}" for i in range(5)],
-        y=cv_scores,
-        title="Cross-Validation Scores",
-        labels={'x': 'Fold', 'y': 'Accuracy'}
-    )
-    fig.add_hline(y=cv_scores.mean(), line_dash="dash", line_color="red", 
-                  annotation_text=f"Mean: {cv_scores.mean():.3f}")
-    st.plotly_chart(fig, use_container_width=True)
-
-
-def show_decision_boundary_analysis(model, scaler, features, test_df):
-    """Decision Boundary Analysis section."""
-    
-    st.subheader("Decision Boundary Analysis")
-    
-    # 1. 2D Decision Boundaries
-    st.markdown("### 2D Decision Boundaries")
-    
-    # Select two most important features
-    importance_scores = model.feature_importances_
-    top_features = sorted(zip(features, importance_scores), key=lambda x: x[1], reverse=True)[:2]
-    feature1, feature2 = top_features[0][0], top_features[1][0]
-    
-    st.markdown(f"**Analyzing boundaries using top 2 features: {feature1} and {feature2}**")
-    
-    # Create 2D decision boundary
-    X_test = test_df[features]
-    y_test = test_df['target']
-    
-    # Sample data for visualization
-    sample_size = min(1000, len(test_df))
-    sample_indices = np.random.choice(len(test_df), sample_size, replace=False)
-    X_sample = X_test.iloc[sample_indices]
-    y_sample = y_test.iloc[sample_indices]
-    
-    # Create scatter plot
-    fig = px.scatter(
-        X_sample, 
-        x=feature1, 
-        y=feature2,
-        color=y_sample,
-        title=f"Decision Boundary: {feature1} vs {feature2}",
-        labels={feature1: get_readable_name(feature1), feature2: get_readable_name(feature2)},
-        color_discrete_map={0: 'red', 1: 'blue'}
-    )
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # 2. Confidence Intervals
-    st.markdown("### Prediction Confidence")
-    
-    # Get prediction probabilities
-    X_test_scaled = scaler.transform(X_test)
-    y_pred_proba = model.predict_proba(X_test_scaled)
-    confidence = np.max(y_pred_proba, axis=1)
-    
-    # Confidence distribution
-    fig = px.histogram(
-        x=confidence,
-        title="Prediction Confidence Distribution",
-        labels={'x': 'Confidence Score', 'y': 'Count'},
-        nbins=20
-    )
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # Confidence statistics
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Mean Confidence", f"{confidence.mean():.3f}")
-    with col2:
-        st.metric("High Confidence (>0.8)", f"{(confidence > 0.8).mean()*100:.1f}%")
-    with col3:
-        st.metric("Low Confidence (<0.6)", f"{(confidence < 0.6).mean()*100:.1f}%")
-    
-    # 3. Error Analysis
-    st.markdown("### Error Analysis")
-    
-    # Get predictions
-    y_pred = model.predict(X_test_scaled)
-    
-    # Confusion matrix
-    cm = confusion_matrix(y_test, y_pred)
-    
-    fig = px.imshow(
-        cm,
-        title="Confusion Matrix",
-        labels=dict(x="Predicted", y="Actual"),
-        text_auto=True,
-        color_continuous_scale='Blues'
-    )
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # Classification report
-    st.markdown("**Classification Report:**")
-    report = classification_report(y_test, y_pred, output_dict=True)
-    report_df = pd.DataFrame(report).transpose()
-    st.dataframe(report_df, use_container_width=True)
-
-
-def show_model_interpretability(model, scaler, features, test_df):
-    """Model Interpretability section."""
-    
-    st.subheader("Model Interpretability")
-    
-    # 1. SHAP Values
-    st.markdown("### SHAP (SHapley Additive exPlanations) Analysis")
-    
-    # Sample data for SHAP analysis
-    sample_size = min(100, len(test_df))
-    sample_indices = np.random.choice(len(test_df), sample_size, replace=False)
-    X_sample = test_df[features].iloc[sample_indices]
-    X_sample_scaled = scaler.transform(X_sample)
-    
-    # Calculate SHAP values
-    explainer = shap.TreeExplainer(model)
-    shap_values = explainer.shap_values(X_sample_scaled)
-    
-    # SHAP summary plot
-    st.markdown("**SHAP Summary Plot:**")
-    st.markdown("Shows how each feature contributes to predictions across all samples.")
-    
-    # Create SHAP summary plot
-    fig, ax = plt.subplots(figsize=(10, 6))
-    shap.summary_plot(shap_values, X_sample, feature_names=features, show=False)
-    st.pyplot(fig)
-    plt.close()
-    
-    # 2. Local Explanations
-    st.markdown("### Local Explanations")
-    
-    # Select a specific sample
-    sample_idx = st.selectbox("Select sample for detailed explanation:", range(len(X_sample)))
-    
-    st.markdown(f"**Sample {sample_idx} Explanation:**")
-    
-    # SHAP waterfall plot for selected sample
-    fig, ax = plt.subplots(figsize=(10, 6))
-    shap.waterfall_plot(explainer.expected_value, shap_values[sample_idx], X_sample.iloc[sample_idx], 
-                       feature_names=features, show=False)
-    st.pyplot(fig)
-    plt.close()
-    
-    # 3. Global Model Behavior
-    st.markdown("### Global Model Behavior")
-    
-    # Feature importance from SHAP
-    shap_importance = np.abs(shap_values).mean(0)
-    importance_df = pd.DataFrame({
-        'Feature': features,
-        'SHAP_Importance': shap_importance
-    }).sort_values('SHAP_Importance', ascending=True)
-    
-    fig = px.bar(
-        importance_df,
-        x='SHAP_Importance',
-        y='Feature',
-        orientation='h',
-        title="Global Feature Importance (SHAP)",
-        labels={'SHAP_Importance': 'Mean |SHAP Value|', 'Feature': 'Feature Name'}
-    )
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # 4. Feature Interactions
-    st.markdown("### Feature Interactions")
-    
-    st.markdown("""
-    **Key Feature Interactions:**
-    - **Orbital Period × Transit Depth**: Longer periods with deeper transits suggest larger planets
-    - **Stellar Temperature × Planet Radius**: Hotter stars with larger planets are more detectable
-    - **Transit Duration × Signal-to-Noise**: Longer transits with higher SNR indicate real planets
-    """)
-
-
-def show_scientific_validation(model, features, test_df, dataset_info):
-    """Scientific Validation section."""
-    
-    st.subheader("Scientific Validation")
-    
-    # 1. Astronomical Context
-    st.markdown("### Astronomical Context")
-    
-    st.markdown("""
-    **Why These Features Matter for Exoplanet Detection:**
-    
-    - **Orbital Period**: Determines if planet is in habitable zone
-    - **Transit Depth**: Indicates planet size relative to star
-    - **Transit Duration**: Related to orbital speed and star size
-    - **Signal-to-Noise Ratio**: Confidence in detection quality
-    - **Stellar Properties**: Host star characteristics affect detectability
-    """)
-    
-    # 2. False Positive Patterns
-    st.markdown("### False Positive Patterns")
-    
-    # Analyze false positives
-    X_test = test_df[features]
-    y_test = test_df['target']
-    X_test_scaled = scaler.transform(X_test)
-    y_pred = model.predict(X_test_scaled)
-    
-    false_positives = test_df[(y_test == 0) & (y_pred == 1)]
-    
-    if len(false_positives) > 0:
-        st.markdown(f"**Found {len(false_positives)} false positives in test set**")
-        
-        # Show false positive statistics
-        fp_stats = false_positives[features].describe()
-        st.dataframe(fp_stats, use_container_width=True)
-        
-        # Common false positive characteristics
-        st.markdown("**Common False Positive Characteristics:**")
-        st.markdown("""
-        - **Binary star systems**: Two stars orbiting each other
-        - **Instrumental noise**: Detector artifacts and systematic errors
-        - **Stellar variability**: Star spots, pulsations, or flares
-        - **Background objects**: Unrelated stars in the field of view
-        """)
-    
-    # 3. Confirmed Planet Patterns
-    st.markdown("### Confirmed Planet Patterns")
-    
-    confirmed_planets = test_df[(y_test == 1) & (y_pred == 1)]
-    
-    if len(confirmed_planets) > 0:
-        st.markdown(f"**Found {len(confirmed_planets)} correctly identified planets**")
-        
-        # Show confirmed planet statistics
-        cp_stats = confirmed_planets[features].describe()
-        st.dataframe(cp_stats, use_container_width=True)
-        
-        # Real exoplanet characteristics
-        st.markdown("**Real Exoplanet Characteristics:**")
-        st.markdown("""
-        - **Regular transits**: Consistent timing and depth
-        - **High signal-to-noise**: Clear detection above noise
-        - **Physical consistency**: Parameters match known planet physics
-        - **Stellar compatibility**: Planet properties match host star
-        """)
-    
-    # 4. Model Limitations
-    st.markdown("### Model Limitations")
-    
-    st.markdown("""
-    **What the Model Cannot Detect:**
-    
-    - **Non-transiting planets**: Only detects planets that pass in front of their star
-    - **Very small planets**: Below detection threshold
-    - **Very long period planets**: Require longer observation times
-    - **Planets around variable stars**: Stellar activity masks planetary signals
-    - **Multi-planet systems**: Complex interactions not fully captured
-    """)
-
-
-def show_interactive_model_explorer(model, scaler, features, dataset_info):
-    """Interactive Model Explorer section."""
-    
-    st.subheader("Interactive Model Explorer")
-    
-    # 1. Real-time Predictions
-    st.markdown("### Real-time Predictions")
-    
-    st.markdown("Adjust feature values to see how the model's prediction changes:")
-    
-    # Create input sliders for features
-    input_values = {}
-    cols = st.columns(3)
-    
-    for i, feature in enumerate(features):
-        with cols[i % 3]:
-            # Get feature range from training data
-            feature_range = (train_df[feature].min(), train_df[feature].max())
-            input_values[feature] = st.slider(
-                get_readable_name(feature),
-                min_value=float(feature_range[0]),
-                max_value=float(feature_range[1]),
-                value=float(train_df[feature].mean()),
-                step=float((feature_range[1] - feature_range[0]) / 100)
-            )
-    
-    # Make prediction
-    if st.button("Make Prediction"):
-        # Prepare input data
-        input_data = np.array([input_values[feature] for feature in features]).reshape(1, -1)
-        input_scaled = scaler.transform(input_data)
-        
-        # Get prediction and probability
-        prediction = model.predict(input_scaled)[0]
-        probability = model.predict_proba(input_scaled)[0]
-        
-        # Display results
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            st.metric("Prediction", "CONFIRMED" if prediction == 1 else "FALSE POSITIVE")
-        
-        with col2:
-            st.metric("Confidence", f"{max(probability)*100:.1f}%")
-        
-        with col3:
-            st.metric("False Positive Prob", f"{probability[0]*100:.1f}%")
-    
-    # 2. What-if Analysis
-    st.markdown("### What-if Analysis")
-    
-    st.markdown("See how changing one feature affects the prediction:")
-    
-    base_feature = st.selectbox("Select feature to analyze:", features)
-    base_value = st.slider(
-        f"Base value for {get_readable_name(base_feature)}",
-        min_value=float(train_df[base_feature].min()),
-        max_value=float(train_df[base_feature].max()),
-        value=float(train_df[base_feature].mean())
-    )
-    
-    # Create what-if analysis
-    what_if_values = np.linspace(train_df[base_feature].min(), train_df[base_feature].max(), 20)
-    predictions = []
-    
-    for val in what_if_values:
-        input_data = [train_df[feature].mean() for feature in features]
-        input_data[features.index(base_feature)] = val
-        input_array = np.array(input_data).reshape(1, -1)
-        input_scaled = scaler.transform(input_array)
-        pred_proba = model.predict_proba(input_scaled)[0][1]  # Probability of class 1
-        predictions.append(pred_proba)
-    
-    # Plot what-if analysis
-    fig = px.line(
-        x=what_if_values,
-        y=predictions,
-        title=f"What-if Analysis: {get_readable_name(base_feature)}",
-        labels={'x': get_readable_name(base_feature), 'y': 'Probability of Confirmed Planet'}
-    )
-    fig.add_hline(y=0.5, line_dash="dash", line_color="red", annotation_text="Decision Threshold")
-    st.plotly_chart(fig, use_container_width=True)
-    
-    # 3. Sensitivity Analysis
-    st.markdown("### Sensitivity Analysis")
-    
-    st.markdown("How sensitive is the model to each feature?")
-    
-    # Calculate sensitivity for each feature
-    base_input = [train_df[feature].mean() for feature in features]
-    sensitivities = []
-    
-    for feature in features:
-        # Calculate sensitivity as change in prediction when feature changes by 1 std
-        std_change = train_df[feature].std()
-        
-        # Test positive change
-        input_plus = base_input.copy()
-        input_plus[features.index(feature)] += std_change
-        input_array = np.array(input_plus).reshape(1, -1)
-        input_scaled = scaler.transform(input_array)
-        pred_plus = model.predict_proba(input_scaled)[0][1]
-        
-        # Test negative change
-        input_minus = base_input.copy()
-        input_minus[features.index(feature)] -= std_change
-        input_array = np.array(input_minus).reshape(1, -1)
-        input_scaled = scaler.transform(input_array)
-        pred_minus = model.predict_proba(input_scaled)[0][1]
-        
-        sensitivity = abs(pred_plus - pred_minus)
-        sensitivities.append(sensitivity)
-    
-    # Plot sensitivity
-    sensitivity_df = pd.DataFrame({
-        'Feature': features,
-        'Sensitivity': sensitivities
-    }).sort_values('Sensitivity', ascending=True)
-    
-    fig = px.bar(
-        sensitivity_df,
-        x='Sensitivity',
-        y='Feature',
-        orientation='h',
-        title="Feature Sensitivity Analysis",
-        labels={'Sensitivity': 'Prediction Change', 'Feature': 'Feature Name'}
-    )
-    st.plotly_chart(fig, use_container_width=True)
 
 
 def show_data_pipeline():
@@ -1866,6 +1228,291 @@ def show_model_training():
             st.write(f"F1 Score: {results['metrics']['test']['f1']:.3f}")
         
         st.info("🎉 Model is trained and saved! You can now make predictions.")
+
+
+def show_model_intelligence():
+    """Show model intelligence and interpretability."""
+    
+    st.header("Model Intelligence")
+    st.markdown("""
+    Deep dive into how our XGBoost model makes decisions, from feature importance to 
+    individual predictions. Understand the science behind the machine learning.
+    """)
+    
+    # Get selected dataset
+    selected_dataset = st.session_state.get('dataset', 'kepler')
+    dataset_info = get_dataset_info(selected_dataset)
+    
+    # Check if model exists
+    model_path = Path(f"models/xgboost_{selected_dataset}_model.joblib")
+    
+    if not model_path.exists():
+        st.warning(f"No trained model found for {dataset_info['name']}. Please train the model first.")
+        return
+    
+    # Load model and data
+    try:
+        model_data = load_trained_model(str(model_path))
+        model = model_data['model']
+        scaler = model_data['scaler']
+        features = model_data['features']
+        
+        # Load some data for analysis
+        df_raw = fetch_dataset(selected_dataset, verbose=False)
+        from src.data.preprocess import clean_data, encode_target, split_data
+        
+        target_col = dataset_info['disposition_col']
+        positive_class = dataset_info['positive_class']
+        negative_class = dataset_info['negative_class']
+        
+        df_clean = clean_data(df_raw, target_col=target_col, 
+                             positive_class=positive_class,
+                             negative_class=negative_class, 
+                             verbose=False)
+        df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
+        train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        
+    except Exception as e:
+        st.error(f"Error loading model: {str(e)}")
+        return
+    
+    # Create tabs for different sections
+    tab1, tab2, tab3 = st.tabs([
+        "Model Interpretability", "Scientific Validation", "Interactive Explorer"
+    ])
+    
+    with tab1:
+        show_model_interpretability(model, scaler, features, test_df)
+    
+    with tab2:
+        show_scientific_validation(model, features, test_df, dataset_info)
+    
+    with tab3:
+        show_interactive_model_explorer(model, scaler, features, dataset_info)
+
+
+def show_model_interpretability(model, scaler, features, test_df):
+    """Model Interpretability section."""
+    
+    st.subheader("Model Interpretability")
+    
+    # 1. Feature Importance
+    st.markdown("### Feature Importance Analysis")
+    
+    # Get feature importance
+    importance_df = pd.DataFrame({
+        'Feature': features,
+        'Importance': model.feature_importances_
+    }).sort_values('Importance', ascending=True)
+    
+    # Create horizontal bar chart
+    fig = px.bar(
+        importance_df, 
+        x='Importance', 
+        y='Feature',
+        orientation='h',
+        title="Feature Importance (XGBoost)",
+        labels={'Importance': 'Importance Score', 'Feature': 'Feature Name'},
+        color='Importance',
+        color_continuous_scale='Viridis'
+    )
+    fig.update_layout(height=500)
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Feature importance statistics
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Most Important Feature", importance_df.iloc[-1]['Feature'])
+    with col2:
+        st.metric("Importance Score", f"{importance_df.iloc[-1]['Importance']:.3f}")
+    with col3:
+        st.metric("Total Features", len(features))
+    
+    # 2. SHAP Values
+    st.markdown("### SHAP (SHapley Additive exPlanations) Analysis")
+    
+    # Sample data for SHAP analysis
+    sample_size = min(100, len(test_df))
+    sample_indices = np.random.choice(len(test_df), sample_size, replace=False)
+    X_sample = test_df[features].iloc[sample_indices]
+    X_sample_scaled = scaler.transform(X_sample)
+    
+    # Calculate SHAP values
+    explainer = shap.TreeExplainer(model)
+    shap_values = explainer.shap_values(X_sample_scaled)
+    
+    # SHAP summary plot
+    st.markdown("**SHAP Summary Plot:**")
+    st.markdown("Shows how each feature contributes to predictions across all samples.")
+    
+    # Create SHAP summary plot
+    fig, ax = plt.subplots(figsize=(10, 6))
+    shap.summary_plot(shap_values, X_sample, feature_names=features, show=False)
+    st.pyplot(fig)
+    plt.close()
+    
+    # 3. Local Explanations
+    st.markdown("### Local Explanations")
+    
+    # Select a specific sample
+    sample_idx = st.selectbox("Select sample for detailed explanation:", range(len(X_sample)))
+    
+    st.markdown(f"**Sample {sample_idx} Explanation:**")
+    
+    # SHAP waterfall plot for selected sample
+    fig, ax = plt.subplots(figsize=(10, 6))
+    shap.waterfall_plot(explainer.expected_value, shap_values[sample_idx], X_sample.iloc[sample_idx], 
+                       feature_names=features, show=False)
+    st.pyplot(fig)
+    plt.close()
+
+
+def show_scientific_validation(model, features, test_df, dataset_info):
+    """Scientific Validation section."""
+    
+    st.subheader("Scientific Validation")
+    
+    # 1. Astronomical Context
+    st.markdown("### Astronomical Context")
+    
+    st.markdown("""
+    **Why These Features Matter for Exoplanet Detection:**
+    
+    - **Orbital Period**: Determines if planet is in habitable zone
+    - **Transit Depth**: Indicates planet size relative to star
+    - **Transit Duration**: Related to orbital speed and star size
+    - **Signal-to-Noise Ratio**: Confidence in detection quality
+    - **Stellar Properties**: Host star characteristics affect detectability
+    """)
+    
+    # 2. False Positive Patterns
+    st.markdown("### False Positive Patterns")
+    
+    # Analyze false positives
+    X_test = test_df[features]
+    y_test = test_df['target']
+    X_test_scaled = scaler.transform(X_test)
+    y_pred = model.predict(X_test_scaled)
+    
+    false_positives = test_df[(y_test == 0) & (y_pred == 1)]
+    
+    if len(false_positives) > 0:
+        st.markdown(f"**Found {len(false_positives)} false positives in test set**")
+        
+        # Show false positive statistics
+        fp_stats = false_positives[features].describe()
+        st.dataframe(fp_stats, use_container_width=True)
+        
+        # Common false positive characteristics
+        st.markdown("**Common False Positive Characteristics:**")
+        st.markdown("""
+        - **Binary star systems**: Two stars orbiting each other
+        - **Instrumental noise**: Detector artifacts and systematic errors
+        - **Stellar variability**: Star spots, pulsations, or flares
+        - **Background objects**: Unrelated stars in the field of view
+        """)
+    
+    # 3. Confirmed Planet Patterns
+    st.markdown("### Confirmed Planet Patterns")
+    
+    confirmed_planets = test_df[(y_test == 1) & (y_pred == 1)]
+    
+    if len(confirmed_planets) > 0:
+        st.markdown(f"**Found {len(confirmed_planets)} correctly identified planets**")
+        
+        # Show confirmed planet statistics
+        cp_stats = confirmed_planets[features].describe()
+        st.dataframe(cp_stats, use_container_width=True)
+        
+        # Real exoplanet characteristics
+        st.markdown("**Real Exoplanet Characteristics:**")
+        st.markdown("""
+        - **Regular transits**: Consistent timing and depth
+        - **High signal-to-noise**: Clear detection above noise
+        - **Physical consistency**: Parameters match known planet physics
+        - **Stellar compatibility**: Planet properties match host star
+        """)
+    
+    # 4. Model Limitations
+    st.markdown("### Model Limitations")
+    
+    st.markdown("""
+    **What the Model Cannot Detect:**
+    
+    - **Non-transiting planets**: Only detects planets that pass in front of their star
+    - **Very small planets**: Below detection threshold
+    - **Very long period planets**: Require longer observation times
+    - **Planets around variable stars**: Stellar activity masks planetary signals
+    - **Multi-planet systems**: Complex interactions not fully captured
+    """)
+
+
+def show_interactive_model_explorer(model, scaler, features, dataset_info):
+    """Interactive Model Explorer section."""
+    
+    st.subheader("Interactive Model Explorer")
+    
+    # 1. Real-time Predictions
+    st.markdown("### Real-time Predictions")
+    
+    st.markdown("Adjust feature values to see how the model's prediction changes:")
+    
+    # Create input sliders for features
+    input_values = {}
+    cols = st.columns(3)
+    
+    # Get training data for ranges
+    try:
+        df_raw = fetch_dataset(dataset_info['name'].lower(), verbose=False)
+        from src.data.preprocess import clean_data, encode_target, split_data
+        
+        target_col = dataset_info['disposition_col']
+        positive_class = dataset_info['positive_class']
+        negative_class = dataset_info['negative_class']
+        
+        df_clean = clean_data(df_raw, target_col=target_col, 
+                             positive_class=positive_class,
+                             negative_class=negative_class, 
+                             verbose=False)
+        df_encoded = encode_target(df_clean, target_col=target_col, positive_class=positive_class)
+        train_df, val_df, test_df = split_data(df_encoded, verbose=False)
+        
+        for i, feature in enumerate(features):
+            with cols[i % 3]:
+                # Get feature range from training data
+                feature_range = (train_df[feature].min(), train_df[feature].max())
+                input_values[feature] = st.slider(
+                    get_readable_name(feature),
+                    min_value=float(feature_range[0]),
+                    max_value=float(feature_range[1]),
+                    value=float(train_df[feature].mean()),
+                    step=float((feature_range[1] - feature_range[0]) / 100)
+                )
+        
+        # Make prediction
+        if st.button("Make Prediction"):
+            # Prepare input data
+            input_data = np.array([input_values[feature] for feature in features]).reshape(1, -1)
+            input_scaled = scaler.transform(input_data)
+            
+            # Get prediction and probability
+            prediction = model.predict(input_scaled)[0]
+            probability = model.predict_proba(input_scaled)[0]
+            
+            # Display results
+            col1, col2, col3 = st.columns(3)
+            
+            with col1:
+                st.metric("Prediction", "CONFIRMED" if prediction == 1 else "FALSE POSITIVE")
+            
+            with col2:
+                st.metric("Confidence", f"{max(probability)*100:.1f}%")
+            
+            with col3:
+                st.metric("False Positive Prob", f"{probability[0]*100:.1f}%")
+    
+    except Exception as e:
+        st.error(f"Error loading data for interactive explorer: {str(e)}")
 
 
 def show_predictions():
