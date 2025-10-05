@@ -1156,6 +1156,19 @@ def show_data_pipeline():
                 st.subheader("Interactive Light Curve Analysis")
                 st.info("Click on any point in the scatter plot above to view its light curve")
                 
+                # Add information about data sources
+                with st.expander("📡 About Light Curve Data Sources"):
+                    st.markdown("""
+                    **Light curve data comes from NASA's space telescope missions:**
+                    
+                    - **Kepler Mission** (2009-2018): KIC IDs (e.g., 10215422)
+                    - **TESS Mission** (2018-present): TIC IDs (e.g., 123456789) 
+                    - **K2 Mission** (2014-2018): EPIC IDs (e.g., 201367065)
+                    
+                    Data is accessed through NASA's MAST (Mikulski Archive for Space Telescopes) archive.
+                    If real data is unavailable, demo light curves are generated for demonstration.
+                    """)
+                
                 # Create a simple star ID input for manual selection
                 col1, col2 = st.columns([2, 1])
                 
@@ -1192,23 +1205,27 @@ def show_data_pipeline():
                             
                             # Fetch and display light curve
                             with st.spinner("Fetching light curve data..."):
-                                lc = fetch_light_curve(star_id_input, mission=selected_dataset)
-                                
-                                if lc is not None:
-                                    # Check if this is demo data
-                                    is_demo = getattr(lc, 'attrs', {}).get('demo', False)
+                                try:
+                                    lc = fetch_light_curve(star_id_input, mission=selected_dataset)
                                     
-                                    if is_demo:
-                                        st.success(f"📊 Demo light curve generated for {selected_dataset.upper()} star {star_id_input}")
+                                    if lc is not None:
+                                        # Check if this is demo data
+                                        is_demo = getattr(lc, 'attrs', {}).get('demo', False)
+                                        
+                                        if is_demo:
+                                            st.success(f"Demo light curve generated for {selected_dataset.upper()} star {star_id_input}")
+                                        else:
+                                            st.success(f"Light curve found for {selected_dataset.upper()} star {star_id_input}")
+                                        
+                                        # Create and display the plot
+                                        fig_lc = plot_light_curve(lc, title=f"Light Curve - {selected_dataset.upper()} {star_id_input}")
+                                        if fig_lc:
+                                            st.plotly_chart(fig_lc, use_container_width=True, config={'displayModeBar': False})
                                     else:
-                                        st.success(f"Light curve found for {selected_dataset.upper()} star {star_id_input}")
-                                    
-                                    # Create and display the plot
-                                    fig_lc = plot_light_curve(lc, title=f"Light Curve - {selected_dataset.upper()} {star_id_input}")
-                                    if fig_lc:
-                                        st.plotly_chart(fig_lc, use_container_width=True, config={'displayModeBar': False})
-                                else:
-                                    st.error(f"No light curve found for {selected_dataset.upper()} star {star_id_input}")
+                                        st.error(f"No light curve found for {selected_dataset.upper()} star {star_id_input}")
+                                except Exception as e:
+                                    st.error(f"Error fetching light curve: {str(e)}")
+                                    st.info("This might be due to network issues or the star ID not being found in the archive.")
                     else:
                         st.warning("No valid planet ID column found in the scatter plot data")
                 
