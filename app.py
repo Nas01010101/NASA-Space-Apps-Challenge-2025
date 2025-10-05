@@ -178,9 +178,9 @@ DARK_THEME_CSS = """
 """
 
 def create_planet_cluster():
-    """Create a smooth planet-like cluster of points for the home page."""
-    # Generate a planet-like spherical cluster
-    n_points = 3000
+    """Create a centered planet-like cluster of points for the home page."""
+    # Generate a planet-like spherical cluster with more points
+    n_points = 6000
     
     # Create spherical distribution for planet shape
     phi = np.random.uniform(0, 2*np.pi, n_points)
@@ -190,13 +190,13 @@ def create_planet_cluster():
     theta = np.arccos(costheta)
     r = u**(1/3)  # Uniform distribution in sphere
     
-    # Convert to Cartesian coordinates
+    # Convert to Cartesian coordinates (centered at origin)
     x = r * np.sin(theta) * np.cos(phi)
     y = r * np.sin(theta) * np.sin(phi)
     z = r * np.cos(theta)
     
-    # Add some atmospheric glow around the planet
-    n_atmosphere = 1000
+    # Add more atmospheric glow around the planet
+    n_atmosphere = 3000
     phi_atm = np.random.uniform(0, 2*np.pi, n_atmosphere)
     theta_atm = np.random.uniform(0, np.pi, n_atmosphere)
     r_atm = np.random.uniform(1.2, 1.8, n_atmosphere)
@@ -214,14 +214,15 @@ def create_planet_cluster():
     distances = np.sqrt(x**2 + y**2 + z**2)
     colors = 1 - (distances / distances.max())
     
-    # Create the scatter plot with white points
+    # Create the scatter plot with gradient colors
     fig = go.Figure(data=go.Scatter3d(
         x=x, y=y, z=z,
         mode='markers',
         marker=dict(
-            size=4,
-            color='white',
-            opacity=0.8,
+            size=3,
+            color=colors,
+            colorscale='Viridis',
+            opacity=0.7,
             line=dict(width=0),
             sizemode='diameter'
         ),
@@ -236,15 +237,15 @@ def create_planet_cluster():
             zaxis=dict(visible=False, range=[-2, 2]),
             bgcolor='rgba(0,0,0,0)',
             camera=dict(
-                eye=dict(x=1.2, y=1.2, z=1.2)
+                eye=dict(x=1.5, y=1.5, z=1.5)
             )
         ),
         paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',
         margin=dict(l=0, r=0, t=0, b=0),
         showlegend=False,
-        height=500,
-        width=700
+        height=600,
+        width=800
     )
     
     return fig
@@ -452,12 +453,11 @@ def show_home():
     <div class="metric-card" style="margin-top: 40px;">
     """, unsafe_allow_html=True)
     
-    col1, col2 = st.columns([2, 1])
+    col1, col2 = st.columns([1, 2])
     
     with col1:
-        st.header("Welcome to ETERNITY")
         st.markdown("""
-        <div style="color: #6C757D; font-size: 1.2em; margin-bottom: 20px;">
+        <div style="color: #FFD700; font-size: 1.2em; margin-bottom: 20px;">
         Exoplanet Detection with Machine Learning
         </div>
         """, unsafe_allow_html=True)
@@ -495,14 +495,9 @@ def show_home():
         """)
     
     with col2:
-        st.info("""
-        **Datasets:** Kepler / TESS / K2  
-        **Algorithm:** XGBoost  
-        **Task:** Binary Classification  
-        **Classes:** CONFIRMED vs FALSE POSITIVE
-        
-        **New!** Switch datasets in the sidebar!
-        """)
+        # Create and display planet cluster
+        planet_fig = create_planet_cluster()
+        st.plotly_chart(planet_fig, use_container_width=True, key="planet_home_2")
     
     # Feature Definitions
     st.header("Key Features Used")
