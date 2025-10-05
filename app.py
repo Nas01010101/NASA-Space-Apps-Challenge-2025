@@ -23,8 +23,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from src.pipeline import run_full_pipeline, load_trained_model, predict_single
 from src.data.download import fetch_koi_data, fetch_dataset, get_dataset_info
 
-# Modern neutral theme CSS
-MODERN_THEME_CSS = """
+# Dark aesthetic theme CSS
+DARK_THEME_CSS = """
 <style>
     /* Global font family */
     * {
@@ -33,25 +33,25 @@ MODERN_THEME_CSS = """
     
     /* Main app background */
     .main {
-        background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 50%, #DEE2E6 100%);
-        color: #212529;
+        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        color: white;
     }
     
     /* Sidebar styling */
     .css-1d391kg {
-        background: linear-gradient(180deg, #F8F9FA 0%, #E9ECEF 100%);
-        border-right: 1px solid rgba(0, 0, 0, 0.1);
+        background: linear-gradient(180deg, #1A1A2E 0%, #2D2D44 100%);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
     }
     
     /* Text colors */
     .stApp {
-        background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 50%, #DEE2E6 100%);
-        color: #212529;
+        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        color: white;
     }
     
     /* Headers */
     h1, h2, h3, h4, h5, h6 {
-        color: #212529 !important;
+        color: white !important;
         font-family: 'Helvetica Neue', 'Arial', sans-serif !important;
         font-weight: 300;
         letter-spacing: 1px;
@@ -59,17 +59,17 @@ MODERN_THEME_CSS = """
     
     /* Selectbox styling */
     .stSelectbox > div > div {
-        background-color: rgba(255, 255, 255, 0.9);
-        color: #212529;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        background-color: rgba(45, 45, 68, 0.8);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: 8px;
     }
     
     /* Button styling */
     .stButton > button {
-        background: linear-gradient(45deg, #6C757D, #ADB5BD);
+        background: linear-gradient(45deg, #4A4A6A, #6A6A8A);
         color: white;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: 8px;
         transition: all 0.3s ease;
         font-family: 'Helvetica Neue', 'Arial', sans-serif;
@@ -77,20 +77,20 @@ MODERN_THEME_CSS = """
     }
     
     .stButton > button:hover {
-        background: linear-gradient(45deg, #ADB5BD, #CED4DA);
+        background: linear-gradient(45deg, #6A6A8A, #8A8AAA);
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
     }
     
     /* Metric cards */
     .metric-card {
-        background: rgba(255, 255, 255, 0.9);
+        background: rgba(45, 45, 68, 0.8);
         border-radius: 12px;
         padding: 20px;
         margin: 10px;
         backdrop-filter: blur(10px);
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     }
     
     /* Scatter plot overlay controls */
@@ -113,14 +113,14 @@ MODERN_THEME_CSS = """
         justify-content: space-between;
         align-items: center;
         padding: 20px;
-        background: rgba(248, 249, 250, 0.95);
+        background: rgba(26, 26, 46, 0.9);
         backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         margin-bottom: 0;
     }
     
     .nav-logo h1 {
-        color: #212529;
+        color: white;
         font-size: 2.5rem;
         font-weight: 300;
         margin: 0;
@@ -214,15 +214,14 @@ def create_planet_cluster():
     distances = np.sqrt(x**2 + y**2 + z**2)
     colors = 1 - (distances / distances.max())
     
-    # Create the scatter plot
+    # Create the scatter plot with white points
     fig = go.Figure(data=go.Scatter3d(
         x=x, y=y, z=z,
         mode='markers',
         marker=dict(
-            size=2,
-            color=colors,
-            colorscale='Viridis',
-            opacity=0.6,
+            size=4,
+            color='white',
+            opacity=0.8,
             line=dict(width=0),
             sizemode='diameter'
         ),
@@ -355,8 +354,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Apply modern neutral theme CSS
-st.markdown(MODERN_THEME_CSS, unsafe_allow_html=True)
+# Apply dark aesthetic theme CSS
+st.markdown(DARK_THEME_CSS, unsafe_allow_html=True)
 
 
 def main():
@@ -437,17 +436,8 @@ def show_home():
     with col1:
         st.markdown("""
         <div style="margin-top: 0; padding-top: 0;">
-            <h1 style="font-size: 3.5rem; font-weight: 300; color: #212529; margin: 0; font-family: 'Helvetica Neue', 'Arial', sans-serif; letter-spacing: 3px;">
-                Explore<br>Algorithmically
-            </h1>
-            <p style="color: #6C757D; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
+            <p style="color: #FFD700; font-size: 1.2em; margin: 10px 0 30px 0; font-weight: 500;">
                 A NASA Space Apps Challenge
-            </p>
-            <p style="color: #495057; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px;">
-                ETERNITY is a research project associated with the NASA Space Apps Challenge, 
-                with the mission to contribute to breakthrough discoveries in exoplanet detection 
-                by developing new computational data analysis methods. It supports a unique 
-                interdisciplinary approach combining astrophysics and machine learning.
             </p>
         </div>
         """, unsafe_allow_html=True)
@@ -505,20 +495,17 @@ def show_home():
         """)
     
     with col2:
-        st.image("https://www.nasa.gov/wp-content/uploads/2023/03/stsci-01gvh4nffq35r7n1j1bjzde8d4.png", 
-                 caption="Exoplanet Discovery", use_column_width=True)
-        
         st.info("""
         **Datasets:** Kepler / TESS / K2  
         **Algorithm:** XGBoost  
         **Task:** Binary Classification  
         **Classes:** CONFIRMED vs FALSE POSITIVE
         
-        **New!** Switch datasets in the sidebar! 👈
+        **New!** Switch datasets in the sidebar!
         """)
     
     # Feature Definitions
-    st.header("📊 Key Features Used")
+    st.header("Key Features Used")
     
     st.markdown("""
     Our model uses **9 key measurements** from NASA's Kepler telescope to classify exoplanets:
@@ -527,7 +514,7 @@ def show_home():
     col1, col2 = st.columns(2)
     
     with col1:
-        st.markdown("### 🌟 Transit Measurements")
+        st.markdown("### Transit Measurements")
         st.markdown("""
         **Orbital Period** (days)  
         *How long it takes the planet to orbit its star*  
@@ -547,7 +534,7 @@ def show_home():
         """)
     
     with col2:
-        st.markdown("### ⭐ Star & Planet Properties")
+        st.markdown("### Star & Planet Properties")
         st.markdown("""
         **Stellar Temperature** (Kelvin)  
         *How hot the star is*  
@@ -571,7 +558,7 @@ def show_home():
         """)
     
     st.success("""
-    💡 **How it works:** Real exoplanets show specific patterns in these measurements. 
+    **How it works:** Real exoplanets show specific patterns in these measurements. 
     False positives (like binary star systems or instrumental noise) have different patterns. 
     Our XGBoost model learns to distinguish these patterns with 92% accuracy!
     """)
