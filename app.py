@@ -31,22 +31,68 @@ DARK_THEME_CSS = """
         font-family: 'Helvetica Neue', 'Arial', sans-serif !important;
     }
     
-    /* Main app background */
+    /* Hide keyboard indicators and tooltips */
+    [data-testid="stTooltip"],
+    [title*="keyboard"],
+    [title*="keyb"],
+    .keyboard-shortcut,
+    .keyboard-indicator {
+        display: none !important;
+    }
+    
+    /* Main app background - darker */
     .main {
-        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        background: linear-gradient(135deg, #0A0A0A 0%, #1A1A1A 50%, #0F0F0F 100%);
         color: white;
     }
     
-    /* Sidebar styling */
-    .css-1d391kg {
-        background: linear-gradient(180deg, #1A1A2E 0%, #2D2D44 100%);
-        border-right: 1px solid rgba(255, 255, 255, 0.1);
+    /* Sidebar styling - much darker */
+    .css-1d391kg,
+    .stSidebar {
+        background: linear-gradient(180deg, #0A0A0A 0%, #1A1A1A 100%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
     }
     
-    /* Text colors */
+    /* Sidebar content area */
+    .css-1d391kg .css-1v0mbdj,
+    .stSidebar .css-1v0mbdj {
+        background: transparent !important;
+    }
+    
+    /* Text colors - darker theme */
     .stApp {
-        background: linear-gradient(135deg, #0F0F23 0%, #1A1A2E 50%, #16213E 100%);
+        background: linear-gradient(135deg, #0A0A0A 0%, #1A1A1A 50%, #0F0F0F 100%) !important;
         color: white;
+    }
+    
+    /* Hide any keyboard shortcuts or indicators */
+    .stApp [data-testid*="keyboard"],
+    .stApp [title*="keyboard"],
+    .stApp [title*="keyb"],
+    .stApp [aria-label*="keyboard"],
+    .stApp [aria-label*="keyb"] {
+        display: none !important;
+    }
+    
+    /* Force dark theme on all Streamlit elements */
+    .stSelectbox,
+    .stMultiselect,
+    .stRadio,
+    .stButton,
+    .stTextInput,
+    .stNumberInput,
+    .stSlider {
+        background-color: #1A1A1A !important;
+        border-color: #333333 !important;
+        color: white !important;
+    }
+    
+    /* Darker sidebar elements */
+    .stSidebar .stSelectbox,
+    .stSidebar .stRadio,
+    .stSidebar .stButton {
+        background-color: #0A0A0A !important;
+        color: white !important;
     }
     
     /* Headers */
@@ -960,15 +1006,24 @@ def show_model_training():
         default_readable = [get_readable_name(feat) for feat in default_features]
         
         # Multi-select for features with readable names
+        # Get current selection from session state or use default
+        if 'selected_features' in st.session_state:
+            current_selection = [get_readable_name(feat) for feat in st.session_state['selected_features'] if feat in available_features]
+        else:
+            current_selection = default_readable
+        
         selected_readable = st.multiselect(
             "Choose features:",
             options=readable_options,
-            default=default_readable,
+            default=current_selection,
             help="Select which features to use for training the model. More features may improve accuracy but increase training time."
         )
         
         # Convert back to technical names
         selected_features = [feature_options[readable] for readable in selected_readable]
+        
+        # Update session state with current selection
+        st.session_state['selected_features'] = selected_features
         
         if not selected_features:
             st.warning("⚠️ Please select at least one feature for training.")
