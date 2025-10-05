@@ -1148,34 +1148,18 @@ def show_data_pipeline():
                                     '<extra></extra>'
                     )
                 
-                # Display the scatter plot with click events
-                selected_point = st.plotly_chart(
+                # Display the scatter plot
+                st.plotly_chart(
                     fig, 
                     use_container_width=True, 
                     config={'displayModeBar': False},
                     key=f"scatter_plot_{selected_dataset}"
                 )
                 
-                # Handle click events from scatter plot
-                if selected_point and hasattr(selected_point, 'selection') and selected_point.selection:
-                    # Get the clicked point data
-                    clicked_data = selected_point.selection['points'][0]
-                    clicked_index = clicked_data['pointIndex']
-                    
-                    # Get the planet ID from the clicked point
-                    if planet_id_col and planet_id_col in scatter_data.columns:
-                        clicked_planet_id = scatter_data.iloc[clicked_index][planet_id_col]
-                        
-                        # Store the clicked planet ID in session state
-                        st.session_state['clicked_planet_id'] = str(clicked_planet_id)
-                        st.session_state['clicked_mission'] = selected_dataset
-                        
-                        st.success(f"🎯 Selected point: {planet_id_col} = {clicked_planet_id}")
-                
                 # Add interactive light curve selection
                 st.markdown("---")
                 st.subheader("Interactive Light Curve Analysis")
-                st.info("Click on any point in the scatter plot above to view its light curve")
+                st.info("Select a star from the scatter plot data above to view its light curve")
                 
                 # Add information about data sources
                 with st.expander("📡 About Light Curve Data Sources"):
@@ -1214,20 +1198,22 @@ def show_data_pipeline():
                         # Show some example star IDs from the data
                         example_ids = scatter_data[planet_id_col].dropna().astype(str).unique()[:10]
                         
-                        # Check if a point was clicked
-                        clicked_planet_id = st.session_state.get('clicked_planet_id', '')
-                        clicked_mission = st.session_state.get('clicked_mission', selected_dataset)
+                        # Create a dropdown selection from available planet IDs
+                        st.markdown(f"**Select a {planet_id_col} from the scatter plot data:**")
                         
-                        if clicked_planet_id and clicked_mission == selected_dataset:
-                            col_clicked, col_clear = st.columns([3, 1])
-                            with col_clicked:
-                                st.markdown(f"**Selected from scatter plot: {planet_id_col} = {clicked_planet_id}**")
-                            with col_clear:
-                                if st.button("Clear Selection", type="secondary"):
-                                    st.session_state['clicked_planet_id'] = ''
-                                    st.session_state['clicked_mission'] = ''
-                                    st.rerun()
-                            star_id_input = clicked_planet_id
+                        # Create options for the dropdown
+                        planet_options = [f"{planet_id_col}: {pid}" for pid in example_ids[:20]]  # Limit to 20 options
+                        
+                        if planet_options:
+                            selected_option = st.selectbox(
+                                f"Choose a star to analyze:",
+                                options=planet_options,
+                                index=0,
+                                help=f"Select a {planet_id_col} from the scatter plot data above"
+                            )
+                            
+                            # Extract the planet ID from the selected option
+                            star_id_input = selected_option.split(": ")[1]
                         else:
                             st.markdown(f"**Enter a {planet_id_col} to view its light curve:**")
                             star_id_input = st.text_input(
